@@ -1,0 +1,17 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Безглютеновое питание</title>
+</head>
+<body>
+    <h1>Безглютеновое питание</h1>
+    <ul>
+        {% for post in posts %}
+        <li>
+        <a href="{{ url_for('get_post', post_id=post['id']) }}">{{ post['title'] }}</a>
+        </li>
+        {% endfor %}
+    </ul>
+    <img src="static/hamster.jpg" alt="Мем с хомяком">
+</body>
+</html>
