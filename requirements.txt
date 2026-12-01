@@ -1,0 +1,15 @@
+Flask
+Flask-Login
+SQLAlchemy
+psycopg2-binary
+python-dotenv
+pytesseract
+pymorphy3
+pytest
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+*.db
+*.sqlite3
