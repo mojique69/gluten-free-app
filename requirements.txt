@@ -6,3 +6,12 @@ python-dotenv
 pytesseract
 pymorphy3
 pytest
+Flask>=3.0
+Flask-Login>=0.6
+Flask-SQLAlchemy>=3.1
+psycopg2-binary>=2.9
+python-dotenv>=1.0
+pytesseract>=0.3
+Pillow>=10.0
+pymorphy3>=2.0
+pytest>=8.0

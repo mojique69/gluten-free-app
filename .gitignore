@@ -221,3 +221,12 @@ __marimo__/
 .vs/
 obj/
 *.pyproj.user
+
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.env
+*.db
+*.sqlite3

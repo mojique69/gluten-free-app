@@ -1,48 +1,52 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
+"""Точка входа. Запуск: python app.py (из папки GlutenApp) или python GlutenApp/app.py."""
+from flask import Flask, render_template
 
-from flask import Flask, render_template, request, redirect, url_for
-import sqlite3
+import models
+from config import Config
+from extensions import db, login_manager
+from status import CONTAINS, SAFE, STATUS_STYLE, TRACES, UNVERIFIED
 
-app = Flask(__name__)
 
-def get_db_connection():
-    conn = sqlite3.connect('database.db')
-    conn.row_factory = sqlite3.Row
-    return conn
+def create_app(config_object=Config):
+    app = Flask(__name__)
+    app.config.from_object(config_object)
 
-def init_db():
-    conn = get_db_connection()
-    conn.execute('''
-        CREATE TABLE IF NOT EXISTS posts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            content TEXT NOT NULL,
-            image TEXT NOT NULL
-        )
-    ''')
+    db.init_app(app)
+    login_manager.init_app(app)
+    login_manager.login_view = 'auth.login'
+    login_manager.login_message = 'Войдите, чтобы открыть эту страницу.'
+    login_manager.login_message_category = 'info'
 
-    conn.execute('DELETE FROM posts')
-    conn.commit()
-    conn.close()
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(models.User, int(user_id))
 
-@app.route('/')
-def index():
-    conn = get_db_connection()
-    conn.execute('INSERT INTO posts (title, content, image) VALUES (?, ?, ?)', ('Рецепты', 'Здесь будут рецепты)', 'hamster1.jpg'))
-    conn.execute('INSERT INTO posts (title, content, image) VALUES (?, ?, ?)', ('Самочувствие', 'Сюда писать самочувствие', 'hamster2.jpg'))
-    posts = conn.execute('SELECT * FROM posts').fetchall()
-    conn.close()
-    return render_template('index.html', posts=posts)
+    from auth import bp as auth_bp
+    app.register_blueprint(auth_bp)
 
-@app.route('/<int:post_id>')
-def get_post(post_id):
-    conn = get_db_connection()
-    conn.execute('INSERT INTO posts (title, content, image) VALUES (?, ?, ?)', ('Рецепты', 'Здесь будут рецепты)', 'hamster1.jpg'))
-    conn.execute('INSERT INTO posts (title, content, image) VALUES (?, ?, ?)', ('Самочувствие', 'Сюда писать самочувствие', 'hamster2.jpg'))
-    post = conn.execute('SELECT * FROM posts WHERE id = ?', (post_id,)).fetchone()
-    conn.close()
-    return render_template('post.html', post=post)
+    @app.route('/')
+    def index():
+        """Приветственная страница."""
+        legend = [
+            (SAFE, 'Состав известен, глютена в нём нет.'),
+            (TRACES, 'Есть ингредиент, который может содержать примеси глютена (например, овёс).'),
+            (CONTAINS, 'В составе есть глютен.'),
+            (UNVERIFIED, 'Состава нет или в нём есть неизвестный ингредиент: проверьте упаковку.'),
+        ]
+        return render_template('home.html', legend=legend, style=STATUS_STYLE)
+
+    @app.route('/catalog')
+    def catalog():
+        """Каталог продуктов с автоматическим статусом по составу."""
+        products = (models.Product.query
+                    .filter(models.Product.user_id.is_(None))
+                    .order_by(models.Product.name)
+                    .all())
+        return render_template('catalog.html', products=products, style=STATUS_STYLE)
+
+    return app
+
 
 if __name__ == '__main__':
-    init_db()
-    app.run(port=5000)
+    create_app().run(port=5000, debug=True)

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5 col-lg-4">
+    <h1 class="h3 mb-3">Вход</h1>
+    <form method="post">
+      <div class="mb-3">
+        <label class="form-label" for="login">Логин</label>
+        <input class="form-control" id="login" name="login" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="password">Пароль</label>
+        <input class="form-control" id="password" name="password" type="password" required>
+      </div>
+      <button class="btn btn-primary" type="submit">Войти</button>
+      <a class="btn btn-link" href="{{ url_for('auth.register') }}">Регистрация</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

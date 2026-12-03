@@ -1,0 +1,26 @@
+body {
+  font-family: 'Nunito', system-ui, sans-serif;
+}
+body.bg-light {
+  background-color: #f4f6fb !important;   /* цвет фона страницы */
+}
+.navbar-brand {
+  font-weight: 700;
+  color: #4c5fd5;                          /* цвет названия в шапке */
+}
+.btn-primary {                             /* главные кнопки */
+  --bs-btn-bg: #4c5fd5;
+  --bs-btn-border-color: #4c5fd5;
+  --bs-btn-hover-bg: #3d4cb0;
+  --bs-btn-hover-border-color: #3d4cb0;
+  --bs-btn-active-bg: #3d4cb0;
+  --bs-btn-active-border-color: #3d4cb0;
+}
+.btn-outline-primary {
+  --bs-btn-color: #4c5fd5;
+  --bs-btn-border-color: #4c5fd5;
+  --bs-btn-hover-bg: #4c5fd5;
+  --bs-btn-hover-border-color: #4c5fd5;
+  --bs-btn-active-bg: #4c5fd5;
+  --bs-btn-active-border-color: #4c5fd5;
+}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5 col-lg-4">
+    <h1 class="h3 mb-3">Регистрация</h1>
+    <form method="post">
+      <div class="mb-3">
+        <label class="form-label" for="login">Логин (3–50 символов)</label>
+        <input class="form-control" id="login" name="login" minlength="3" maxlength="50" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="password">Пароль (не короче 6 символов)</label>
+        <input class="form-control" id="password" name="password" type="password" minlength="6" required>
+      </div>
+      <button class="btn btn-primary" type="submit">Зарегистрироваться</button>
+      <a class="btn btn-link" href="{{ url_for('auth.login') }}">Уже есть аккаунт</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

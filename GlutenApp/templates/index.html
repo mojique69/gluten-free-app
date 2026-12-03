@@ -1,17 +1,27 @@
-﻿<!DOCTYPE html>
-<html>
-<head>
-    <title>Безглютеновое питание</title>
-</head>
-<body>
-    <h1>Безглютеновое питание</h1>
-    <ul>
-        {% for post in posts %}
-        <li>
-        <a href="{{ url_for('get_post', post_id=post['id']) }}">{{ post['title'] }}</a>
-        </li>
-        {% endfor %}
-    </ul>
-    <img src="static/hamster.jpg" alt="Мем с хомяком">
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Каталог продуктов{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Каталог продуктов</h1>
+<div class="table-responsive">
+  <table class="table table-sm bg-white align-middle">
+    <thead>
+      <tr><th>Продукт</th><th>Статус</th><th>Состав</th></tr>
+    </thead>
+    <tbody>
+      {% for p in products %}
+        {% set st = p.status %}
+        <tr>
+          <td>{{ p.name }}</td>
+          <td><span class="badge text-bg-{{ style[st][0] }}">{{ style[st][1] }} {{ st }}</span></td>
+          <td class="text-muted small">
+            {% if p.ingredients %}{{ p.ingredients | map(attribute='name') | join(', ') }}
+            {% else %}состав не указан, проверьте его на упаковке{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="text-muted">Каталог пуст. Выполните seed.sql.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
