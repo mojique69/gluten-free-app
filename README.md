@@ -150,3 +150,25 @@ psql -h localhost -p 5432 -U postgres -d gluten_free_app -v ON_ERROR_STOP=1 --si
 ```
 
 Тесты проверяют расчёт статусов, подбор ингредиентов, запуск каталога и регистрацию с локальной SQLite.
+
+
+## Экран рецептов и список покупок
+
+В приложении добавлена страница `/recipes` (пункт «Рецепты» в навигации):
+- поиск рецептов по названию;
+- выбор ингредиентов, которые есть дома, и расчёт количества имеющихся/недостающих;
+- добавление недостающих ингредиентов в персональный список покупок;
+- защита от дублей на уровне БД (одна позиция ингредиента на пользователя);
+- очистка списка покупок.
+
+Список покупок доступен после входа в аккаунт. Локальная SQLite автоматически создаёт новую таблицу и в уже существующей базе. Для PostgreSQL, если схема уже была создана ранее, выполните один раз:
+
+```sql
+CREATE TABLE shopping_list_items (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+    UNIQUE (user_id, ingredient_id)
+);
+CREATE INDEX ix_shopping_list_user ON shopping_list_items (user_id);
+```

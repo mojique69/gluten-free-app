@@ -5,7 +5,7 @@
 
 SET client_encoding = 'UTF8';
 
-DROP TABLE IF EXISTS reviews, recipe_ingredients, recipes, user_intolerances,
+DROP TABLE IF EXISTS shopping_list_items, reviews, recipe_ingredients, recipes, user_intolerances,
     product_ingredients, products, ingredients, users CASCADE;
 
 -- Пользователи
@@ -66,6 +66,15 @@ CREATE TABLE recipe_ingredients (
     PRIMARY KEY (recipe_id, ingredient_id)
 );
 CREATE INDEX ix_recipe_ingredients_ingredient ON recipe_ingredients (ingredient_id);
+
+-- Персональный список покупок: один ингредиент — одна позиция на пользователя
+CREATE TABLE shopping_list_items (
+    id            SERIAL PRIMARY KEY,
+    user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+    UNIQUE (user_id, ingredient_id)
+);
+CREATE INDEX ix_shopping_list_user ON shopping_list_items (user_id);
 
 -- Отзывы пользователей о продуктах
 CREATE TABLE reviews (
