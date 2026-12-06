@@ -218,15 +218,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Visual Studio
 .vs/
 obj/
 *.pyproj.user
 
-.venv/
-venv/
-env/
-__pycache__/
-*.pyc
-.env
+# Local databases
 *.db
 *.sqlite3

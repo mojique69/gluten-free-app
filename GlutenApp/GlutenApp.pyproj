@@ -34,8 +34,11 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="templates\base.html" />
-    <Content Include="templates\index.html" />
-    <Content Include="templates\post.html" />
+    <Content Include="templates\catalog.html" />
+    <Content Include="templates\home.html" />
+    <Content Include="templates\login.html" />
+    <Content Include="templates\register.html" />
+    <Content Include="static\style.css" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
   <!-- MSBuild expects a compilation target. Visual Studio runs the Python sources directly. -->
