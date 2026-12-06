@@ -42,6 +42,7 @@
     <Content Include="templates\login.html" />
     <Content Include="templates\photo.html" />
     <Content Include="templates\register.html" />
+    <Content Include="static\photo.js" />
     <Content Include="static\style.css" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />

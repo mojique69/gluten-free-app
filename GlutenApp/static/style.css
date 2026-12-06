@@ -24,3 +24,7 @@ body.bg-light {
   --bs-btn-active-bg: #4c5fd5;
   --bs-btn-active-border-color: #4c5fd5;
 }
+.photo-preview {
+  max-height: min(50vh, 24rem);
+  object-fit: contain;
+}

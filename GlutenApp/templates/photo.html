@@ -15,8 +15,24 @@
   <input class="form-control mb-2" type="file" id="photo" name="photo"
          accept="image/jpeg,image/png" aria-describedby="photo-help" required>
   <p class="form-text" id="photo-help">JPG или PNG, до 5 МБ. По возможности обрежьте снимок до списка ингредиентов.</p>
-  <button class="btn btn-primary" type="submit">Распознать</button>
-  <span class="ms-2" id="photo-progress" role="status"></span>
+  <div id="photo-options" hidden>
+    <div class="d-flex flex-wrap gap-2 mb-2">
+      <button class="btn btn-outline-primary" type="button" id="paste-photo">Вставить из буфера</button>
+      <button class="btn btn-outline-primary" type="button" id="open-camera">Открыть камеру</button>
+    </div>
+    <p class="form-text">Скопированное фото можно вставить на этой странице через Ctrl+V.</p>
+  </div>
+  <div id="camera-preview" class="mb-3" hidden>
+    <video id="camera-feed" class="photo-preview img-fluid rounded d-block mb-2" autoplay muted playsinline
+           aria-label="Изображение с камеры"></video>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" type="button" id="take-photo" disabled>Сфотографировать</button>
+      <button class="btn btn-outline-secondary" type="button" id="close-camera">Закрыть камеру</button>
+    </div>
+  </div>
+  <img id="photo-preview" class="photo-preview img-fluid rounded mb-3" alt="Предпросмотр выбранного фото" hidden>
+  <p id="photo-progress" class="small text-muted mb-2" role="status"></p>
+  <button class="btn btn-primary" type="submit" id="recognize-photo">Распознать</button>
 </form>
 
 <form method="post" class="bg-white border rounded-3 p-3 mb-3">
@@ -56,15 +72,5 @@
 </section>
 {% endif %}
 
-<script>
-  const photoForm = document.getElementById('photo-form');
-  photoForm.addEventListener('submit', () => {
-    photoForm.querySelector('button').disabled = true;
-    document.getElementById('photo-progress').textContent = 'Распознаём текст…';
-  });
-  window.addEventListener('pageshow', () => {
-    photoForm.querySelector('button').disabled = false;
-    document.getElementById('photo-progress').textContent = '';
-  });
-</script>
+<script src="{{ url_for('static', filename='photo.js') }}" defer></script>
 {% endblock %}
