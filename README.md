@@ -64,11 +64,15 @@ gluten-free-app/
 
 ## Готовая сборка для Windows x64
 
+Скачайте [готовый ZIP из GitHub Releases](https://github.com/mojique69/gluten-free-app/releases/latest/download/GlutenFreeApp-Windows-x64.zip).
+
 Распакуйте архив `GlutenFreeApp-Windows-x64.zip` и дважды щёлкните `GlutenFreeApp.exe`. Сайт откроется в браузере. Если вкладка не открылась, скопируйте адрес из окна программы. Закройте это окно, чтобы остановить сайт.
 
 Сборка включает Python и SQLite. На первом запуске она создаёт готовый каталог в `%LOCALAPPDATA%\GlutenFreeApp`. В этой папке сохраняются локальные аккаунты между запусками.
 
 ### Как собрать архив
+
+Для нового выпуска на GitHub запустите **Выпуск сборки Windows x64** во вкладке **Actions** на ветке `main`.
 
 Подготовьте окружение Python x64 с зависимостями проекта по инструкции ниже. Затем выполните в PowerShell из корня репозитория:
 
