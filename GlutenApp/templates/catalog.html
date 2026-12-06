@@ -3,6 +3,14 @@
 {% block content %}
 <h1 class="h3 mb-3">Каталог продуктов</h1>
 <p class="text-muted">В каталоге приведены учебные примеры с условными составами. Для конкретного товара проверьте состав и маркировку на упаковке.</p>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% if current_user.is_authenticated %}
+    <a class="btn btn-primary" href="{{ url_for('create_product') }}">Добавить свой продукт</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('intolerances') }}">Настроить непереносимости</a>
+  {% else %}
+    <a class="btn btn-outline-primary" href="{{ url_for('auth.login') }}">Войдите, чтобы добавлять продукты и видеть личные совпадения</a>
+  {% endif %}
+</div>
 <form method="get" action="{{ url_for('catalog') }}" role="search" class="mb-3">
   <label for="catalog-search" class="form-label">Поиск по названию</label>
   <div class="d-flex flex-wrap gap-2">
@@ -17,21 +25,30 @@
 <div class="table-responsive">
   <table class="table table-sm bg-white align-middle">
     <thead>
-      <tr><th>Продукт</th><th>Статус</th><th>Учебный состав</th></tr>
+      <tr><th>Продукт</th><th>Статус</th><th>Состав</th><th>Личные совпадения</th></tr>
     </thead>
     <tbody>
       {% for p in products %}
         {% set st = p.status %}
         <tr>
-          <td>{{ p.name }}</td>
+          <td><a href="{{ url_for('product_detail', product_id=p.id) }}">{{ p.name }}</a>
+            {% if p.user_id %}<span class="badge text-bg-info">мой продукт</span>{% endif %}
+          </td>
           <td><span class="badge text-bg-{{ style[st][0] }}">{{ st|status_label }}</span></td>
           <td class="text-muted small">
             {% if p.ingredients %}{{ p.ingredients | map(attribute='name') | join(', ') }}
             {% else %}состав не указан, проверьте его на упаковке{% endif %}
           </td>
+          <td class="small">
+            {% if current_user.is_authenticated %}
+              {% set matches = p.ingredients | selectattr('id', 'in', current_user.intolerances | map(attribute='id') | list) | list %}
+              {% if matches %}<span class="text-danger fw-semibold">{{ matches | map(attribute='name') | join(', ') }}</span>
+              {% else %}<span class="text-muted">Совпадений нет</span>{% endif %}
+            {% else %}<span class="text-muted">Войдите для персональной проверки</span>{% endif %}
+          </td>
         </tr>
       {% else %}
-        <tr><td colspan="3" class="text-muted">
+        <tr><td colspan="4" class="text-muted">
           {% if search_query %}Ничего не найдено.{% else %}Каталог пуст. Выполните seed.sql.{% endif %}
         </td></tr>
       {% endfor %}

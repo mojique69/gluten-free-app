@@ -14,8 +14,11 @@
     <a class="navbar-brand" href="{{ url_for('index') }}">GlutenFree App</a>
     <div class="navbar-nav ms-auto flex-wrap align-items-center">
       <a class="nav-link {% if request.endpoint == 'catalog' %}active fw-semibold{% endif %}" href="{{ url_for('catalog') }}">Каталог</a>
+      <a class="nav-link {% if request.endpoint == 'recipes' %}active fw-semibold{% endif %}" href="{{ url_for('recipes') }}">Рецепты</a>
       <a class="nav-link {% if request.endpoint == 'photo.check' %}active fw-semibold{% endif %}" href="{{ url_for('photo.check') }}">Проверка по фото</a>
       {% if current_user.is_authenticated %}
+        <a class="nav-link" href="{{ url_for('intolerances') }}">Мои непереносимости</a>
+        <a class="nav-link" href="{{ url_for('my_products') }}">Мои продукты</a>
         <span class="navbar-text me-3">{{ current_user.login }}</span>
         <form method="post" action="{{ url_for('auth.logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

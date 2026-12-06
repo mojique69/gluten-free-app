@@ -84,5 +84,16 @@ class Review(db.Model):
     felt_worse = db.Column(db.Boolean, nullable=False, default=False)
     comment = db.Column(db.Text)
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
+    author = db.relationship('User', lazy='joined')
 
     __table_args__ = (db.UniqueConstraint('user_id', 'product_id'),)
+
+
+class ShoppingListItem(db.Model):
+    """Ингредиент в персональном списке покупок."""
+    __tablename__ = 'shopping_list_items'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    ingredient_id = db.Column(db.Integer, db.ForeignKey('ingredients.id', ondelete='CASCADE'), nullable=False)
+    ingredient = db.relationship('Ingredient', lazy='joined')
+    __table_args__ = (db.UniqueConstraint('user_id', 'ingredient_id', name='uq_shopping_user_ingredient'),)
