@@ -24,6 +24,8 @@ def init_local_database():
         # Проверяем метку под блокировкой, чтобы два запуска не загрузили справочник дважды.
         connection.exec_driver_sql('BEGIN IMMEDIATE')
         if connection.exec_driver_sql('PRAGMA user_version').scalar_one():
+            # Подхватываем новые таблицы моделей в уже созданной локальной БД.
+            db.metadata.create_all(connection)
             return
 
         db.metadata.create_all(connection)
@@ -36,6 +38,7 @@ def init_local_database():
                 statement = ''
 
         if statement.strip():
-            raise ValueError(f'Незавершённая SQL-команда в {SEED_FILE.name}')
+           raise ValueError(f'Незавершённая SQL-команда в {SEED_FILE.name}, начинается с:\n{statement[:300]}')
+
 
         connection.exec_driver_sql('PRAGMA user_version = 1')

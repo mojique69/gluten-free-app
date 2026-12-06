@@ -1,30 +1,187 @@
-body {
-  font-family: 'Nunito', system-ui, sans-serif;
+@import url('https://googleapis.com');
+
+:root {
+    --bg-page: #FFF9EB; /* Тёплый сливочно-ванильный фон */
+    --bg-card: #FFFFFF; /* Белые карточки */
+    --ink-main: #18181B; /* Контрастный угольно-чёрный */
+    --ink-muted: #52525B; /* Насыщенный серый для описаний */
+    --accent-green: #16A34A; /* Сочный зелёный для кнопок и логотипа */
+    --accent-green-hover: #15803D;
+    --accent-yellow: #FFB703; /* Тёплый горчично-медовый */
+    --danger-red: #EF4444; /* Яркий красный ТОЛЬКО для глютена и тревоги */
+    --border-dark: #18181B; /* Чёткая тёмная обводка */
 }
+
+/* 1. Фон и шрифты */
 body.bg-light {
-  background-color: #f4f6fb !important;   /* цвет фона страницы */
+    background-color: var(--bg-page) !important;
+    color: var(--ink-main);
+    font-family: 'Plus Jakarta Sans', 'Nunito', sans-serif !important;
+    line-height: 1.55;
 }
+
+h1, h2, h3, .navbar-brand {
+    font-family: 'Unbounded', sans-serif !important;
+    font-weight: 800;
+    color: var(--ink-main) !important;
+    letter-spacing: -0.03em;
+}
+
+/* 2. Контрастная шапка с чёткой нижней линией */
+.navbar {
+    background-color: #FFFFFF !important;
+    border-bottom: 2px solid var(--border-dark) !important;
+    padding: 1rem 0;
+}
+
 .navbar-brand {
-  font-weight: 700;
-  color: #4c5fd5;                          /* цвет названия в шапке */
+    font-size: 1.25rem;
+    color: var(--accent-green) !important;
+    text-transform: uppercase;
 }
-.btn-primary {                             /* главные кнопки */
-  --bs-btn-bg: #4c5fd5;
-  --bs-btn-border-color: #4c5fd5;
-  --bs-btn-hover-bg: #3d4cb0;
-  --bs-btn-hover-border-color: #3d4cb0;
-  --bs-btn-active-bg: #3d4cb0;
-  --bs-btn-active-border-color: #3d4cb0;
+
+.nav-link {
+    color: var(--ink-main) !important;
+    font-weight: 700;
+    font-size: 0.92rem;
+    padding: 0.5rem 1rem !important;
+    border-radius: 12px;
+    transition: all 0.15s ease;
 }
-.btn-outline-primary {
-  --bs-btn-color: #4c5fd5;
-  --bs-btn-border-color: #4c5fd5;
-  --bs-btn-hover-bg: #4c5fd5;
-  --bs-btn-hover-border-color: #4c5fd5;
-  --bs-btn-active-bg: #4c5fd5;
-  --bs-btn-active-border-color: #4c5fd5;
+
+    .nav-link:hover, .nav-link.active {
+        background-color: var(--accent-yellow);
+        color: var(--ink-main) !important;
+    }
+
+/* 3. Карточки в стиле современного меню (чёткий контур + смещённая тень) */
+.card {
+    background-color: var(--bg-card);
+    border: 2px solid var(--border-dark) !important;
+    border-radius: 18px !important;
+    box-shadow: 4px 4px 0px var(--border-dark) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
+
+    .card:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 6px 6px 0px var(--border-dark) !important;
+    }
+
+.card-header, .card-footer {
+    background-color: transparent !important;
+    border-color: rgba(24, 24, 27, 0.15) !important;
+}
+
+/* 4. Выразительные зелёные кнопки */
+.btn {
+    border-radius: 14px !important;
+    font-weight: 700;
+    font-size: 0.92rem;
+    padding: 0.6rem 1.35rem;
+    border: 2px solid var(--border-dark) !important;
+    transition: all 0.15s ease;
+}
+
+    .btn:active {
+        transform: translate(2px, 2px);
+        box-shadow: none !important;
+    }
+
+.btn-primary, .btn-success {
+    --bs-btn-bg: var(--accent-green);
+    --bs-btn-border-color: var(--border-dark);
+    --bs-btn-hover-bg: var(--accent-green-hover);
+    --bs-btn-hover-border-color: var(--border-dark);
+    background-color: var(--accent-green) !important;
+    color: #FFFFFF !important;
+    box-shadow: 3px 3px 0px var(--border-dark);
+}
+
+    .btn-primary:hover, .btn-success:hover {
+        background-color: var(--accent-green-hover) !important;
+        transform: translate(-1px, -1px);
+        box-shadow: 4px 4px 0px var(--border-dark);
+    }
+
+.btn-outline-primary, .btn-outline-secondary {
+    background-color: #FFFFFF !important;
+    color: var(--ink-main) !important;
+    box-shadow: 3px 3px 0px var(--border-dark);
+}
+
+    .btn-outline-primary:hover, .btn-outline-secondary:hover {
+        background-color: var(--accent-yellow) !important;
+        color: var(--ink-main) !important;
+    }
+
+/* 5. Поля поиска и ввода */
+.form-control, .form-select {
+    background-color: #FFFFFF !important;
+    border: 2px solid var(--border-dark) !important;
+    border-radius: 14px !important;
+    padding: 0.65rem 1rem;
+    font-weight: 500;
+    color: var(--ink-main);
+}
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--accent-green) !important;
+        box-shadow: 3px 3px 0px var(--accent-yellow) !important;
+    }
+
+/* 6. Бейджи статусов (яркий красный — только для глютена) */
+.badge {
+    border: 1.5px solid var(--border-dark);
+    border-radius: 99px !important;
+    font-weight: 700;
+    padding: 0.4em 0.85em;
+}
+
+.bg-success {
+    background-color: #4ADE80 !important;
+    color: var(--ink-main) !important;
+}
+
+.bg-warning {
+    background-color: var(--accent-yellow) !important;
+    color: var(--ink-main) !important;
+}
+
+.bg-danger {
+    background-color: var(--danger-red) !important;
+    color: #FFFFFF !important;
+}
+
+/* 7. Уведомления */
+.alert {
+    border: 2px solid var(--border-dark) !important;
+    border-radius: 16px !important;
+    box-shadow: 4px 4px 0px var(--border-dark);
+    font-weight: 600;
+}
+
+.alert-danger {
+    background-color: var(--danger-red) !important;
+    color: #FFFFFF !important;
+}
+
+/* 8. Специфичные блоки приложения (превью фото и выбор ингредиентов) */
 .photo-preview {
-  max-height: min(50vh, 24rem);
-  object-fit: contain;
+    max-height: min(50vh, 24rem);
+    object-fit: contain;
+    border: 2px solid var(--border-dark);
+    border-radius: 16px;
+}
+
+.ingredient-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: .35rem .75rem;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: .85rem;
+    border: 2px solid var(--border-dark);
+    border-radius: 16px;
+    background: #FFFFFF;
 }

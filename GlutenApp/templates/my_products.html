@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Мои продукты{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div><h1 class="h3 mb-1">Мои продукты</h1><p class="text-muted mb-0">Эти записи видны только в вашем аккаунте.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('create_product') }}">Добавить продукт</a>
+</div>
+<div class="row g-3">
+{% for product in products %}
+  <div class="col-md-6 col-xl-4"><article class="card h-100 bg-white"><div class="card-body">
+    <h2 class="h5"><a href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.name }}</a></h2>
+    <span class="badge text-bg-{{ style[product.status][0] }}">{{ product.status|status_label }}</span>
+    <p class="small text-muted mt-2 mb-0">{% if product.ingredients %}{{ product.ingredients|map(attribute='name')|join(', ') }}{% else %}Состав не указан — продукт не проверен{% endif %}</p>
+  </div></article></div>
+{% else %}
+  <div class="col-12"><div class="alert alert-light border">Вы ещё не добавили свои продукты.</div></div>
+{% endfor %}
+</div>
+{% endblock %}
