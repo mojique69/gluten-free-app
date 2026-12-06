@@ -5,6 +5,7 @@
   <div class="col-md-5 col-lg-4">
     <h1 class="h3 mb-3">Регистрация</h1>
     <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="mb-3">
         <label class="form-label" for="login">Логин (3–50 символов)</label>
         <input class="form-control" id="login" name="login" minlength="3" maxlength="50" required autofocus>

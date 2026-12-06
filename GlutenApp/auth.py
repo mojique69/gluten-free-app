@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Регистрация, вход и выход."""
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from secrets import compare_digest, token_urlsafe
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -8,6 +10,24 @@ from extensions import db
 from models import User
 
 bp = Blueprint('auth', __name__)
+
+
+@bp.app_template_global()
+def csrf_token():
+    token = session.get('csrf_token')
+    if token is None:
+        token = token_urlsafe(32)
+        session['csrf_token'] = token
+    return token
+
+
+@bp.before_request
+def check_csrf_token():
+    if request.method == 'POST':
+        expected = session.get('csrf_token')
+        supplied = request.form.get('csrf_token', '')
+        if not expected or not compare_digest(expected.encode(), supplied.encode()):
+            abort(400, 'Защитный код формы недействителен. Обновите страницу и повторите действие.')
 
 
 def _safe_next(target):
@@ -38,6 +58,7 @@ def register():
             db.session.add(user)
             db.session.commit()
             login_user(user)
+            session.pop('csrf_token', None)
             flash('Регистрация прошла успешно.', 'success')
             return redirect(url_for('catalog'))
     return render_template('register.html')
@@ -53,14 +74,16 @@ def login():
         user = User.query.filter_by(login=login_value).first()
         if user and check_password_hash(user.password_hash, password):
             login_user(user)
+            session.pop('csrf_token', None)
             return redirect(_safe_next(request.args.get('next')) or url_for('catalog'))
         flash('Неверный логин или пароль.', 'danger')
     return render_template('login.html')
 
 
-@bp.route('/logout')
+@bp.post('/logout')
 @login_required
 def logout():
     logout_user()
+    session.pop('csrf_token', None)
     flash('Вы вышли из аккаунта.', 'info')
     return redirect(url_for('index'))
