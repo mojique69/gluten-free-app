@@ -1,69 +1,165 @@
 {% extends 'base.html' %}
 {% block title %}Рецепты и список покупок{% endblock %}
 {% block content %}
-<h1 class="h3 mb-2">Рецепты</h1>
-<p class="text-muted">Выберите ингредиенты, которые уже есть дома, чтобы увидеть, что можно приготовить.</p>
-<form method="get" action="{{ url_for('recipes') }}" class="card card-body bg-white mb-4">
-  <label for="recipe-search" class="form-label fw-semibold">Поиск по названию рецепта</label>
-  <div class="d-flex gap-2 mb-3">
-    <input id="recipe-search" class="form-control" type="search" name="q" value="{{ search_query }}" placeholder="Например, омлет">
-    <button class="btn btn-primary" type="submit">Найти</button>
-  </div>
-  <label class="form-label fw-semibold">Что есть у вас дома?</label>
-  <div class="ingredient-picker">
-    {% for ingredient in ingredients %}
-      <label class="form-check">
-        <input class="form-check-input" type="checkbox" name="home_ingredients" value="{{ ingredient.id }}" {% if ingredient.id in selected_ids %}checked{% endif %}>
-        <span class="form-check-label">{{ ingredient.name }}</span>
-      </label>
-    {% endfor %}
-  </div>
-  <div class="d-flex gap-2 mt-3">
-    <button class="btn btn-primary" type="submit">Подобрать рецепты</button>
-    <a class="btn btn-outline-secondary" href="{{ url_for('recipes') }}">Сбросить</a>
-  </div>
-</form>
-<div class="row g-4">
-  <section class="col-lg-8">
-    <h2 class="h5 mb-3">Подходящие рецепты</h2>
-    {% for result in results %}
-      <article class="card bg-white mb-3"><div class="card-body">
-        <h3 class="h5">{{ result.recipe.title }}</h3>
-        <div class="mb-2">
-          <span class="badge text-bg-success">Есть: {{ result.available_count }} из {{ result.total_count }}</span>
-          <span class="badge text-bg-warning">Не хватает: {{ result.missing|length }}</span>
-        </div>
-        <p class="small mb-1"><strong>Есть дома:</strong> {% if result.available %}{{ result.available | map(attribute='ingredient.name') | join(', ') }}{% else %}пока ничего не выбрано{% endif %}</p>
-        <p class="small mb-2"><strong>Нужно докупить:</strong> {% if result.missing %}{{ result.missing | map(attribute='ingredient.name') | join(', ') }}{% else %}всё необходимое есть!{% endif %}</p>
-        <details class="mb-3"><summary class="text-primary">Ингредиенты и приготовление</summary>
-          <ul class="mt-2">{% for item in result.recipe.items %}<li>{{ item.ingredient.name }} — {{ item.amount }} {{ item.unit }}</li>{% endfor %}</ul>
-          <p class="mb-0">{{ result.recipe.instructions }}</p>
-        </details>
-        {% if result.missing %}
-          {% if current_user.is_authenticated %}
-            <form method="post" action="{{ url_for('add_recipe_missing_to_shopping', recipe_id=result.recipe.id) }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="hidden" name="q" value="{{ search_query }}">
-              {% for ingredient_id in selected_ids %}<input type="hidden" name="home_ingredients" value="{{ ingredient_id }}">{% endfor %}
-              <button class="btn btn-sm btn-outline-primary" type="submit">Добавить недостающее в покупки</button>
-            </form>
-          {% else %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('auth.login') }}">Войдите, чтобы сохранить покупки</a>{% endif %}
-        {% endif %}
-      </div></article>
-    {% else %}<p class="text-muted">Рецепты не найдены.</p>{% endfor %}
-  </section>
-  <aside class="col-lg-4"><div class="card bg-white"><div class="card-body">
-    <h2 class="h5">Список покупок</h2>
-    {% if current_user.is_authenticated %}
-      {% if shopping_items %}
-        <ul class="list-group list-group-flush mb-3">{% for item in shopping_items %}<li class="list-group-item px-0">{{ item.ingredient.name }}</li>{% endfor %}</ul>
-        <form method="post" action="{{ url_for('clear_shopping_list') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn-sm btn-outline-danger" type="submit">Очистить список</button>
-        </form>
-      {% else %}<p class="text-muted mb-0">Список пока пуст.</p>{% endif %}
-      <p class="small text-muted mt-3 mb-0">Одинаковые ингредиенты сохраняются одной позицией.</p>
-    {% else %}<p class="text-muted mb-0">Войдите в аккаунт, чтобы сохранять список покупок.</p>{% endif %}
-  </div></div></aside>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-1">Рецепты и подбор блюд</h1>
+        <p class="text-muted mb-0">Отмечайте продукты, которые уже есть дома, и отбирайте безопасные безглютеновые рецепты.</p>
+    </div>
 </div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <form method="get" action="{{ url_for('recipes') }}" class="card mb-4">
+            <div class="card-body">
+                <div class="row g-2 align-items-center mb-3">
+                    <div class="col-sm-8">
+                        <input type="text" name="q" class="form-control"
+                               placeholder="Поиск по названию блюда или ингредиенту (например, курица, рис)..."
+                               value="{{ search_query }}">
+                    </div>
+                    <div class="col-sm-4 d-grid">
+                        <button type="submit" class="btn btn-primary">Найти</button>
+                    </div>
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" role="switch" id="onlySafeSwitch"
+                           name="only_safe" value="1" {% if only_safe %}checked{% endif %}
+                           onchange="this.form.submit()">
+                    <label class="form-check-label fw-semibold" for="onlySafeSwitch">
+                        Только безопасные блюда (без глютена и моих непереносимостей)
+                    </label>
+                </div>
+
+                <label class="form-label fw-semibold">Что есть у вас дома?</label>
+                <div class="ingredient-picker mb-3">
+                    {% for ingredient in ingredients %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="home_ingredients"
+                               value="{{ ingredient.id }}" id="ing-{{ ingredient.id }}"
+                               {% if ingredient.id in selected_ids %}checked{% endif %}>
+                        <label class="form-check-label" for="ing-{{ ingredient.id }}">
+                            {{ ingredient.name }}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary">Подобрать рецепты</button>
+                    <a href="{{ url_for('recipes') }}" class="btn btn-outline-secondary">Сбросить</a>
+                </div>
+            </div>
+        </form>
+
+        <h2 class="h4 mb-3">Подходящие рецепты ({{ results|length }})</h2>
+
+        {% for result in results %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                        <h3 class="h5 card-title mb-1">{{ result.recipe.title }}</h3>
+                        {% if result.is_safe %}
+                        <span class="badge bg-success">Безопасно (без глютена)</span>
+                        {% else %}
+                        <span class="badge bg-danger">Есть глютен или непереносимость</span>
+                        {% endif %}
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-success">Есть: {{ result.available_count }} из {{ result.total_count }}</span>
+                        {% if result.missing %}
+                        <span class="badge bg-warning">Не хватает: {{ result.missing|length }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <p class="mb-1 small">
+                    <strong>Есть дома:</strong>
+                    {% if result.available %}
+                    {{ result.available | map(attribute='ingredient.name') | join(', ') }}
+                    {% else %}
+                    пока ничего не выбрано
+                    {% endif %}
+                </p>
+
+                <p class="mb-3 small">
+                    <strong>Нужно докупить:</strong>
+                    {% if result.missing %}
+                    <span class="text-danger fw-semibold">{{ result.missing | map(attribute='ingredient.name') | join(', ') }}</span>
+                    {% else %}
+                    <span class="text-success fw-semibold">всё необходимое есть!</span>
+                    {% endif %}
+                </p>
+
+                <details class="mb-3">
+                    <summary class="fw-semibold" style="cursor: pointer;">Ингредиенты и приготовление</summary>
+                    <div class="mt-2 pt-2 border-top">
+                        <ul class="mb-2">
+                            {% for item in result.recipe.items %}
+                            <li>{{ item.ingredient.name }} — {{ item.amount }} {{ item.unit }}</li>
+                            {% endfor %}
+                        </ul>
+                        <p class="mb-0 text-muted">{{ result.recipe.instructions }}</p>
+                    </div>
+                </details>
+
+                {% if result.missing %}
+                {% if current_user.is_authenticated %}
+                <form method="post" action="{{ url_for('add_recipe_missing_to_shopping', recipe_id=result.recipe.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="q" value="{{ search_query }}">
+                    {% if only_safe %}<input type="hidden" name="only_safe" value="1">{% endif %}
+                    {% for ingredient_id in selected_ids %}
+                    <input type="hidden" name="home_ingredients" value="{{ ingredient_id }}">
+                    {% endfor %}
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        + Добавить недостающее в покупки ({{ result.missing|length }})
+                    </button>
+                </form>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-sm">
+                    Войдите, чтобы сохранить покупки
+                </a>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-warning">Рецепты по вашему запросу не найдены. Попробуйте сбросить фильтры.</div>
+        {% endfor %}
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card sticky-top" style="top: 1.5rem;">
+            <div class="card-body">
+                <h2 class="h5 card-title mb-3">Список покупок</h2>
+                {% if current_user.is_authenticated %}
+                {% if shopping_items %}
+                <ul class="list-group list-group-flush mb-3">
+                    {% for item in shopping_items %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <span>{{ item.ingredient.name }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <form method="post" action="{{ url_for('clear_shopping_list') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Очистить список</button>
+                </form>
+                {% else %}
+                <p class="text-muted small mb-2">Список пока пуст. Нажмите «Добавить недостающее в покупки» у любого рецепта.</p>
+                {% endif %}
+                <p class="text-muted small mt-3 mb-0">Одинаковые ингредиенты из разных рецептов объединяются в одну позицию.</p>
+                {% else %}
+                <p class="text-muted small mb-3">Войдите в аккаунт, чтобы формировать и сохранять список покупок.</p>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm w-100">Войти</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock %}

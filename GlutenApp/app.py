@@ -154,30 +154,66 @@ def create_app(config_object=Config, *, instance_path=None):
         return render_template('product_detail.html', product=product, reviews=reviews,
                                own_review=own_review, matching=matching, style=STATUS_STYLE)
 
-
-
     @app.route('/recipes', methods=['GET', 'POST'])
     def recipes():
-        """Поиск рецептов и подбор по ингредиентам, которые есть дома."""
+        """Поиск рецептов по названию/ингредиентам, подбор безопасных блюд и учёт продуктов дома."""
         ingredients = models.Ingredient.query.order_by(models.Ingredient.name).all()
         selected_ids = {int(v) for v in request.values.getlist('home_ingredients') if v.isdigit()}
         search_query = request.values.get('q', '').strip()
-        query = models.Recipe.query.order_by(models.Recipe.title)
-        if search_query:
-            query = query.filter(models.Recipe.title.ilike(f'%{search_query}%'))
+        only_safe = request.values.get('only_safe') == '1'
+
+        intolerance_ids = (
+            {ing.id for ing in current_user.intolerances}
+            if current_user.is_authenticated else set()
+        )
+
+        all_recipes = models.Recipe.query.order_by(models.Recipe.title).all()
         results = []
-        for recipe in query.all():
+
+        for recipe in all_recipes:
+            is_safe = all(
+                item.ingredient.gluten_status == SAFE and item.ingredient_id not in intolerance_ids
+                for item in recipe.items
+            )
+            if only_safe and not is_safe:
+                continue
+
+            if search_query:
+                term = search_query.casefold()
+                in_title = term in recipe.title.casefold()
+                in_ingredients = any(term in item.ingredient.name.casefold() for item in recipe.items)
+                if not (in_title or in_ingredients):
+                    continue
+
             available = [item for item in recipe.items if item.ingredient_id in selected_ids]
             missing = [item for item in recipe.items if item.ingredient_id not in selected_ids]
-            results.append({'recipe': recipe, 'available': available, 'missing': missing,
-                            'available_count': len(available), 'total_count': len(recipe.items)})
+            results.append({
+                'recipe': recipe,
+                'available': available,
+                'missing': missing,
+                'available_count': len(available),
+                'total_count': len(recipe.items),
+                'is_safe': is_safe,
+            })
+
+        if selected_ids:
+            results.sort(key=lambda r: (-r['available_count'], len(r['missing']), r['recipe'].title))
+
         shopping_items = []
         if current_user.is_authenticated:
             shopping_items = (models.ShoppingListItem.query.filter_by(user_id=current_user.id)
                               .order_by(models.ShoppingListItem.id).all())
-        return render_template('recipes.html', ingredients=ingredients, results=results,
-                               selected_ids=selected_ids, search_query=search_query,
-                               shopping_items=shopping_items)
+
+        return render_template(
+            'recipes.html',
+            ingredients=ingredients,
+            results=results,
+            selected_ids=selected_ids,
+            search_query=search_query,
+            only_safe=only_safe,
+            shopping_items=shopping_items,
+            style=STATUS_STYLE,
+        )
 
     @app.post('/shopping/add/<int:recipe_id>')
     @login_required
