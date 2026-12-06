@@ -6,12 +6,13 @@ import models
 from config import Config, LOCAL_DATABASE_URI
 from extensions import db, login_manager
 from local_database import init_local_database
-from status import CONTAINS, SAFE, STATUS_STYLE, TRACES, UNVERIFIED
+from status import CONTAINS, SAFE, STATUS_STYLE, TRACES, UNVERIFIED, status_label
 
 
 def create_app(config_object=Config, *, instance_path=None):
     app = Flask(__name__, instance_path=instance_path)
     app.config.from_object(config_object)
+    app.add_template_filter(status_label)
 
     db.init_app(app)
     if app.config['SQLALCHEMY_DATABASE_URI'] == LOCAL_DATABASE_URI:
@@ -34,10 +35,10 @@ def create_app(config_object=Config, *, instance_path=None):
     def index():
         """Приветственная страница."""
         legend = [
-            (SAFE, 'Состав известен, глютена в нём нет.'),
-            (TRACES, 'Есть ингредиент, который может содержать примеси глютена (например, овёс).'),
-            (CONTAINS, 'В составе есть глютен.'),
-            (UNVERIFIED, 'Состава нет или в нём есть неизвестный ингредиент: проверьте упаковку.'),
+            (SAFE, 'В учебном составе нет известных источников глютена. Проверьте маркировку товара.'),
+            (TRACES, 'По ингредиентам возможен контакт с глютеном при производстве, например у овса.'),
+            (CONTAINS, 'В указанном составе есть ингредиент с глютеном.'),
+            (UNVERIFIED, 'Состав отсутствует или данных об ингредиентах недостаточно.'),
         ]
         return render_template('home.html', legend=legend, style=STATUS_STYLE)
 

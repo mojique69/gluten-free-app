@@ -18,6 +18,12 @@ STATUS_STYLE = {
 }
 
 
+def status_label(status):
+    if status == SAFE:
+        return 'В составе глютен не указан'
+    return status.capitalize()
+
+
 def compute_status(ingredient_statuses, has_unknown=False):
     """Статус продукта или рецепта по статусам его ингредиентов.
 
