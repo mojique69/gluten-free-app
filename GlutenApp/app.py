@@ -9,8 +9,8 @@ from local_database import init_local_database
 from status import CONTAINS, SAFE, STATUS_STYLE, TRACES, UNVERIFIED
 
 
-def create_app(config_object=Config):
-    app = Flask(__name__)
+def create_app(config_object=Config, *, instance_path=None):
+    app = Flask(__name__, instance_path=instance_path)
     app.config.from_object(config_object)
 
     db.init_app(app)

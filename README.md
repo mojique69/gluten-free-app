@@ -62,7 +62,24 @@ gluten-free-app/
 └── README.md
 ```
 
-## Локальный запуск на Windows
+## Готовая сборка для Windows x64
+
+Распакуйте архив `GlutenFreeApp-Windows-x64.zip` и дважды щёлкните `GlutenFreeApp.exe`. Сайт откроется в браузере. Если вкладка не открылась, скопируйте адрес из окна программы. Закройте это окно, чтобы остановить сайт.
+
+Сборка включает Python и SQLite. На первом запуске она создаёт готовый каталог в `%LOCALAPPDATA%\GlutenFreeApp`. В этой папке сохраняются локальные аккаунты между запусками.
+
+### Как собрать архив
+
+Подготовьте окружение Python x64 с зависимостями проекта по инструкции ниже. Затем выполните в PowerShell из корня репозитория:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install "pyinstaller>=6.16,<7" "waitress>=3.0.2,<4"
+.\.venv\Scripts\python.exe build_windows.py
+```
+
+Готовый архив появится в `dist/GlutenFreeApp-Windows-x64.zip`.
+
+## Локальный запуск на Windows из исходников
 
 ### Окружение Python
 

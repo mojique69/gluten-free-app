@@ -1,4 +1,5 @@
 """Создание и заполнение локальной SQLite при первом запуске."""
+import sys
 from pathlib import Path
 from sqlite3 import complete_statement
 
@@ -7,7 +8,8 @@ from sqlalchemy import event
 from extensions import db
 
 
-SEED_FILE = Path(__file__).resolve().parent.parent / 'seed.sql'
+RESOURCE_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent))
+SEED_FILE = RESOURCE_DIR / 'seed.sql'
 
 
 def init_local_database():
