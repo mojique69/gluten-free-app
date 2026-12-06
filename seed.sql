@@ -1,10 +1,8 @@
--- Начальные данные справочника (PostgreSQL). Выполнять после schema.sql, только в основной БД.
+-- Начальные данные справочника для PostgreSQL и SQLite.
+-- В PostgreSQL выполнять после schema.sql, в одной транзакции с кодировкой UTF8.
+-- Локальное приложение загружает эти данные в SQLite при первом запуске.
 -- ВАЖНО: данные справочные. Статусы глютена и составы продуктов проверьте по надёжным источникам
 -- и при необходимости исправьте. Продукты без состава намеренно имеют статус «не проверен».
-
-SET client_encoding = 'UTF8';
-
-BEGIN;
 
 -- Ингредиенты (53 шт.)
 INSERT INTO ingredients (name, gluten_status) VALUES
@@ -280,5 +278,3 @@ INSERT INTO recipe_ingredients (recipe_id, ingredient_id, amount, unit)
 SELECT r.id, i.id, v.amount, v.unit FROM v
 JOIN recipes r ON r.title = v.recipe
 JOIN ingredients i ON i.name = v.ingredient;
-
-COMMIT;

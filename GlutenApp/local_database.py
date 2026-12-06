@@ -1,0 +1,39 @@
+"""Создание и заполнение локальной SQLite при первом запуске."""
+from pathlib import Path
+from sqlite3 import complete_statement
+
+from sqlalchemy import event
+
+from extensions import db
+
+
+SEED_FILE = Path(__file__).resolve().parent.parent / 'seed.sql'
+
+
+def init_local_database():
+    engine = db.engine
+
+    @event.listens_for(engine, 'connect')
+    def enable_foreign_keys(connection, _record):
+        cursor = connection.execute('PRAGMA foreign_keys = ON')
+        cursor.close()
+
+    with engine.begin() as connection:
+        # Проверяем метку под блокировкой, чтобы два запуска не загрузили справочник дважды.
+        connection.exec_driver_sql('BEGIN IMMEDIATE')
+        if connection.exec_driver_sql('PRAGMA user_version').scalar_one():
+            return
+
+        db.metadata.create_all(connection)
+
+        statement = ''
+        for line in SEED_FILE.read_text(encoding='utf-8').splitlines(keepends=True):
+            statement += line
+            if complete_statement(statement):
+                connection.exec_driver_sql(statement)
+                statement = ''
+
+        if statement.strip():
+            raise ValueError(f'Незавершённая SQL-команда в {SEED_FILE.name}')
+
+        connection.exec_driver_sql('PRAGMA user_version = 1')

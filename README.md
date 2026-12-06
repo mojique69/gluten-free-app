@@ -38,7 +38,7 @@
 ## Технологический стек
 
 * **Backend:** Python, Flask, Flask-Login, SQLAlchemy
-* **База данных:** PostgreSQL (основная БД + изолированная тестовая БД)
+* **База данных:** SQLite для локального запуска, PostgreSQL при настройке `DATABASE_URL`
 * **OCR и обработка текста:** Tesseract (`pytesseract`), `pymorphy3`
 * **Frontend:** Jinja2, HTML/CSS, Bootstrap
 * **Тестирование:** `pytest` (вынесено в отдельный модуль/проект)
@@ -57,5 +57,66 @@ gluten-free-app/
 ├── schema.sql              # Схема таблиц PostgreSQL
 ├── seed.sql                # Начальное заполнение справочника (ингредиенты, продукты, рецепты)
 ├── requirements.txt        # Зависимости Python
+├── .env.example             # Шаблон локальных настроек
 ├── .gitignore
 └── README.md
+```
+
+## Локальный запуск на Windows
+
+### Окружение Python
+
+Установите Python 3.14. Выполните команды из корня репозитория в PowerShell:
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Каждый участник создаёт своё окружение на своём компьютере.
+
+### База данных по умолчанию
+
+При первом запуске приложение создаёт файл `GlutenApp/instance/gluten_free_local.sqlite3` и заполняет каталог из `seed.sql`. Если в корневом `.env` уже указан `DATABASE_URL`, закомментируйте эту строку для запуска с SQLite. Если переменная задана в Windows, удалите её из окружения, из которого запускается приложение.
+
+### Visual Studio
+
+1. В Visual Studio Installer добавьте **Python development**.
+2. Откройте `GlutenApp.sln`. В разделе **Python Environments → Add Environment → Existing environment** выберите созданное окружение `.venv` с интерпретатором `.venv\Scripts\python.exe` и сделайте его активным для проекта.
+3. Нажмите **Ctrl+F5**. Откройте [localhost:5000](http://localhost:5000/) и проверьте, что в [каталоге](http://localhost:5000/catalog) есть продукты.
+
+### VS Code или PowerShell
+
+Откройте корень проекта и выполните в терминале:
+
+```powershell
+.\.venv\Scripts\python.exe GlutenApp\app.py
+```
+
+Откройте [localhost:5000](http://localhost:5000/).
+
+### PostgreSQL по желанию
+
+Установите PostgreSQL с клиентскими утилитами, запустите службу и добавьте каталог `bin` PostgreSQL в `PATH`. Создайте пустую базу и загрузите каталог:
+
+```powershell
+createdb -h localhost -p 5432 -U postgres gluten_free_app
+psql -h localhost -p 5432 -U postgres -d gluten_free_app -v ON_ERROR_STOP=1 --single-transaction -f schema.sql
+psql -h localhost -p 5432 -U postgres -d gluten_free_app -v ON_ERROR_STOP=1 --single-transaction -c "SET client_encoding TO 'UTF8'" -f seed.sql
+```
+
+Запускайте `schema.sql` только на новой пустой базе. Скрипт удаляет существующие таблицы проекта.
+
+Создайте `.env` в корне проекта из `.env.example` или отредактируйте существующий файл. Раскомментируйте `DATABASE_URL` и укажите параметры своей базы. Если в пароле есть спецсимволы, закодируйте их для URL (например, `@` как `%40`). Для `SECRET_KEY` сгенерируйте своё значение:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
+```
+
+### Тесты
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Тесты проверяют расчёт статусов, подбор ингредиентов, запуск каталога и регистрацию с локальной SQLite.

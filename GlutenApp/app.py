@@ -3,8 +3,9 @@
 from flask import Flask, render_template
 
 import models
-from config import Config
+from config import Config, LOCAL_DATABASE_URI
 from extensions import db, login_manager
+from local_database import init_local_database
 from status import CONTAINS, SAFE, STATUS_STYLE, TRACES, UNVERIFIED
 
 
@@ -13,6 +14,10 @@ def create_app(config_object=Config):
     app.config.from_object(config_object)
 
     db.init_app(app)
+    if app.config['SQLALCHEMY_DATABASE_URI'] == LOCAL_DATABASE_URI:
+        with app.app_context():
+            init_local_database()
+
     login_manager.init_app(app)
     login_manager.login_view = 'auth.login'
     login_manager.login_message = 'Войдите, чтобы открыть эту страницу.'

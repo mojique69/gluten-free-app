@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Модели таблиц. Соответствуют schema.sql (таблицы создаются этим скриптом, а не create_all)."""
+"""Модели таблиц. PostgreSQL использует schema.sql, локальная SQLite создаётся из моделей."""
 from flask_login import UserMixin
 
 from extensions import db
