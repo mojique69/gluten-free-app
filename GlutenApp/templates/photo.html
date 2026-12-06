@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Проверка состава по фото{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Проверка состава по фото</h1>
+<p class="text-muted">Загрузите чёткое фото списка ингредиентов или введите состав вручную. Проверка относится к указанному тексту.</p>
+
+{% if error %}
+  <div class="alert alert-warning" role="alert">{{ error }}</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="bg-white border rounded-3 p-3 mb-3" id="photo-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="recognize">
+  <label class="form-label" for="photo">Фото состава</label>
+  <input class="form-control mb-2" type="file" id="photo" name="photo"
+         accept="image/jpeg,image/png" aria-describedby="photo-help" required>
+  <p class="form-text" id="photo-help">JPG или PNG, до 5 МБ. По возможности обрежьте снимок до списка ингредиентов.</p>
+  <button class="btn btn-primary" type="submit">Распознать</button>
+  <span class="ms-2" id="photo-progress" role="status"></span>
+</form>
+
+<form method="post" class="bg-white border rounded-3 p-3 mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="check">
+  <label class="form-label" for="composition">Состав</label>
+  <textarea class="form-control mb-2" id="composition" name="composition" rows="5"
+            maxlength="5000" aria-describedby="composition-help" required>{{ text|default('') }}</textarea>
+  <p class="form-text" id="composition-help">Сверьте распознанный текст с упаковкой и исправьте ошибки. Разделяйте ингредиенты запятыми.</p>
+  <button class="btn btn-primary" type="submit">Проверить состав</button>
+</form>
+
+{% if status %}
+<section class="bg-white border rounded-3 p-3" aria-labelledby="composition-result">
+  <h2 class="h5" id="composition-result">Результат по указанному составу</h2>
+  <p><strong class="badge text-bg-{{ style[status][0] }}">{{ status|status_label }}</strong></p>
+  {% if ingredients %}
+  <ul class="list-unstyled mb-0">
+    {% for ingredient in ingredients %}
+    <li class="mb-2">
+      {% if ingredient.status in ('содержит глютен', 'возможны следы') %}
+        <mark class="text-bg-{{ style[ingredient.status][0] }} rounded px-1">{{ ingredient.text }}</mark>
+        <span>{{ ingredient.status|status_label }}</span>
+      {% else %}
+        <span>{{ ingredient.text }}</span>
+        {% if ingredient.status == 'не проверен' %}
+          <span class="badge text-bg-secondary">Нет в справочнике</span>
+        {% endif %}
+      {% endif %}
+      {% if ingredient.intolerance %}
+        <span class="badge text-bg-warning">Личная непереносимость</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+
+<script>
+  const photoForm = document.getElementById('photo-form');
+  photoForm.addEventListener('submit', () => {
+    photoForm.querySelector('button').disabled = true;
+    document.getElementById('photo-progress').textContent = 'Распознаём текст…';
+  });
+  window.addEventListener('pageshow', () => {
+    photoForm.querySelector('button').disabled = false;
+    document.getElementById('photo-progress').textContent = '';
+  });
+</script>
+{% endblock %}

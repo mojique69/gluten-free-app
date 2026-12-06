@@ -15,4 +15,4 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or token_hex(32)
     SESSION_COOKIE_SAMESITE = 'Lax'
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or LOCAL_DATABASE_URI
-    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024 + 64 * 1024  # Фото и служебные поля формы.

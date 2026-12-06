@@ -27,6 +27,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="local_database.py" />
+    <Compile Include="composition.py" />
+    <Compile Include="ocr.py" />
+    <Compile Include="photo.py" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="static\" />
@@ -37,6 +40,7 @@
     <Content Include="templates\catalog.html" />
     <Content Include="templates\home.html" />
     <Content Include="templates\login.html" />
+    <Content Include="templates\photo.html" />
     <Content Include="templates\register.html" />
     <Content Include="static\style.css" />
   </ItemGroup>

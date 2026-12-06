@@ -1,5 +1,6 @@
 """Точка входа для готовой сборки Windows."""
 import os
+import sys
 import webbrowser
 from pathlib import Path
 from secrets import token_hex
@@ -17,6 +18,8 @@ class PortableConfig(Config):
 
 
 def main():
+    if getattr(sys, 'frozen', False):
+        os.chdir(sys._MEIPASS)
     data_dir = Path(os.environ['LOCALAPPDATA']) / 'GlutenFreeApp'
     app = create_app(PortableConfig, instance_path=str(data_dir))
     server = create_server(app, host='127.0.0.1', port=0)

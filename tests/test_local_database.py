@@ -1,4 +1,5 @@
 import re
+from io import BytesIO
 
 from app import create_app
 from config import Config, LOCAL_DATABASE_URI
@@ -59,6 +60,41 @@ def test_catalog_search_matches_partial_names_case_insensitively(tmp_path):
     assert response.status_code == 200
     assert 'Ничего не найдено.' in response.get_data(as_text=True)
     assert 'Рисовая лапша' not in response.get_data(as_text=True)
+
+
+def test_photo_check_uses_edited_text(tmp_path, monkeypatch):
+    import photo
+
+    app = create_app(LocalConfig, instance_path=str(tmp_path))
+    client = app.test_client()
+    token = _csrf_for(client, '/photo-check')
+    monkeypatch.setattr(photo, 'recognize_photo', lambda stream: 'пшеничная')
+
+    response = client.post('/photo-check', data={
+        'action': 'recognize', 'csrf_token': token, 'photo': (BytesIO(b'image'), 'label.png'),
+    })
+    assert response.status_code == 200
+    assert 'пшеничная</textarea>' in response.get_data(as_text=True)
+
+    response = client.post('/photo-check', data={
+        'action': 'check', 'csrf_token': token, 'composition': 'пшеничная мука, добавка X',
+    })
+    assert response.status_code == 200
+    assert 'Содержит глютен' in response.get_data(as_text=True)
+    assert 'Нет в справочнике' in response.get_data(as_text=True)
+    assert client.post('/photo-check', data={'action': 'check', 'composition': 'рис'}).status_code == 400
+
+
+def test_photo_check_rejects_non_image_files(tmp_path):
+    app = create_app(LocalConfig, instance_path=str(tmp_path))
+    client = app.test_client()
+    response = client.post('/photo-check', data={
+        'action': 'recognize',
+        'csrf_token': _csrf_for(client, '/photo-check'),
+        'photo': (BytesIO(b'not an image'), 'label.jpg'),
+    })
+    assert response.status_code == 400
+    assert 'Не удалось прочитать изображение' in response.get_data(as_text=True)
 
 
 def test_auth_rejects_missing_or_wrong_csrf_and_requires_post_for_logout(tmp_path):

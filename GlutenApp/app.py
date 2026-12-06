@@ -29,7 +29,10 @@ def create_app(config_object=Config, *, instance_path=None):
         return db.session.get(models.User, int(user_id))
 
     from auth import bp as auth_bp
+    from photo import bp as photo_bp
+
     app.register_blueprint(auth_bp)
+    app.register_blueprint(photo_bp)
 
     @app.route('/')
     def index():

@@ -45,11 +45,11 @@
   <div class="col-md-4">
     <div class="card h-100">
       <div class="card-body">
-        <h2 class="h5 card-title">Проверка состава по фото <span class="badge text-bg-light border">скоро</span></h2>
+        <h2 class="h5 card-title">Проверка состава по фото</h2>
         <p class="card-text text-muted">
-          Сфотографируйте состав на упаковке: приложение распознает текст и
-          подсветит опасные ингредиенты.
+          Загрузите фото состава, сверьте распознанный текст с упаковкой и проверьте ингредиенты.
         </p>
+        <a class="btn btn-outline-primary" href="{{ url_for('photo.check') }}">Проверить состав</a>
       </div>
     </div>
   </div>
