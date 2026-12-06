@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Точка входа. Запуск: python app.py (из папки GlutenApp) или python GlutenApp/app.py."""
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 
 import models
 from config import Config, LOCAL_DATABASE_URI
@@ -45,11 +45,17 @@ def create_app(config_object=Config, *, instance_path=None):
     @app.route('/catalog')
     def catalog():
         """Каталог продуктов с автоматическим статусом по составу."""
+        search_query = request.args.get('q', '').strip()
         products = (models.Product.query
                     .filter(models.Product.user_id.is_(None))
                     .order_by(models.Product.name)
                     .all())
-        return render_template('catalog.html', products=products, style=STATUS_STYLE)
+        if search_query:
+            search_term = search_query.casefold()
+            products = [product for product in products if search_term in product.name.casefold()]
+        return render_template(
+            'catalog.html', products=products, style=STATUS_STYLE, search_query=search_query,
+        )
 
     return app
 

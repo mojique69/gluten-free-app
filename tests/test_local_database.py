@@ -38,6 +38,29 @@ def test_local_catalog_and_account_survive_restart(tmp_path):
         assert response.location == '/catalog'
 
 
+def test_catalog_search_matches_partial_names_case_insensitively(tmp_path):
+    app = create_app(LocalConfig, instance_path=str(tmp_path))
+    client = app.test_client()
+
+    full_catalog = client.get('/catalog').get_data(as_text=True)
+    blank_search = client.get('/catalog', query_string={'q': '  '})
+    assert blank_search.status_code == 200
+    assert blank_search.get_data(as_text=True) == full_catalog
+
+    response = client.get('/catalog', query_string={'q': ' РИС '})
+    assert response.status_code == 200
+    results = response.get_data(as_text=True)
+    assert 'Рисовая лапша' in results
+    assert 'Мука рисовая' in results
+    assert 'Хлеб пшеничный' not in results
+    assert 'value="РИС"' in results
+
+    response = client.get('/catalog', query_string={'q': 'несуществующийтестовыйпродукт'})
+    assert response.status_code == 200
+    assert 'Ничего не найдено.' in response.get_data(as_text=True)
+    assert 'Рисовая лапша' not in response.get_data(as_text=True)
+
+
 def test_auth_rejects_missing_or_wrong_csrf_and_requires_post_for_logout(tmp_path):
     app = create_app(LocalConfig, instance_path=str(tmp_path))
     client = app.test_client()
