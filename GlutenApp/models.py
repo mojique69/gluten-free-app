@@ -88,12 +88,28 @@ class Review(db.Model):
 
     __table_args__ = (db.UniqueConstraint('user_id', 'product_id'),)
 
-
 class ShoppingListItem(db.Model):
-    """Ингредиент в персональном списке покупок."""
+    """Ингредиент в персональном списке покупок с суммированием количества."""
     __tablename__ = 'shopping_list_items'
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     ingredient_id = db.Column(db.Integer, db.ForeignKey('ingredients.id', ondelete='CASCADE'), nullable=False)
+    amount = db.Column(db.Numeric(8, 2), nullable=False, default=0)
+    unit = db.Column(db.String(20), nullable=False, default='')
     ingredient = db.relationship('Ingredient', lazy='joined')
-    __table_args__ = (db.UniqueConstraint('user_id', 'ingredient_id', name='uq_shopping_user_ingredient'),)
+    __table_args__ = (db.UniqueConstraint('user_id', 'ingredient_id', 'unit', name='uq_shopping_user_ing_unit'),)
+
+
+class FoodDiaryEntry(db.Model):
+    """Запись в дневнике питания и самочувствия."""
+    __tablename__ = 'food_diary_entries'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id', ondelete='CASCADE'), nullable=True)
+    recipe_id = db.Column(db.Integer, db.ForeignKey('recipes.id', ondelete='CASCADE'), nullable=True)
+    feeling = db.Column(db.String(20), nullable=False)  # 'good', 'normal', 'bad'
+    note = db.Column(db.String(255), nullable=True)
+    eaten_date = db.Column(db.Date, nullable=False)
+
+    product = db.relationship('Product', lazy='joined')
+    recipe = db.relationship('Recipe', lazy='joined')
