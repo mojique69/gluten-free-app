@@ -1,3 +1,4 @@
+
 # -*- coding: utf-8 -*-
 """Точка входа. Запуск: python app.py (из папки GlutenApp) или python GlutenApp/app.py."""
 from flask import Flask, render_template, request, redirect, url_for, flash, abort, session
@@ -32,10 +33,11 @@ def create_app(config_object=Config, *, instance_path=None):
 
     from auth import bp as auth_bp
     from photo import bp as photo_bp
+    from diary import bp as diary_bp
 
     app.register_blueprint(auth_bp)
-
     app.register_blueprint(photo_bp)
+    app.register_blueprint(diary_bp)
 
     def require_csrf():
         expected = session.get('csrf_token', '')
@@ -46,6 +48,7 @@ def create_app(config_object=Config, *, instance_path=None):
     def product_or_404(product_id):
         product = db.session.get(models.Product, product_id)
         if product is None:
+
             abort(404)
         return product
 
@@ -214,30 +217,40 @@ def create_app(config_object=Config, *, instance_path=None):
             shopping_items=shopping_items,
             style=STATUS_STYLE,
         )
-
-    @app.post('/shopping/add/<int:recipe_id>')
+    @app.post('/shopping/add/<int:recipe_id>') 
     @login_required
     def add_recipe_missing_to_shopping(recipe_id):
-        recipe = db.session.get(models.Recipe, recipe_id)
-        if recipe is None:
-            flash('Рецепт не найден.', 'warning')
-            return redirect(url_for('recipes'))
-        home_ids = {int(v) for v in request.form.getlist('home_ingredients') if v.isdigit()}
-        added = 0
-        for item in recipe.items:
-            if item.ingredient_id in home_ids:
-                continue
-            exists = models.ShoppingListItem.query.filter_by(
-                user_id=current_user.id, ingredient_id=item.ingredient_id).first()
-            if exists is None:
-                db.session.add(models.ShoppingListItem(
-                    user_id=current_user.id, ingredient_id=item.ingredient_id))
-                added += 1
-        db.session.commit()
-        flash(f'Добавлено новых позиций: {added}. Повторяющиеся ингредиенты не дублируются.', 'success')
-        return redirect(url_for('recipes', q=request.form.get('q', ''),
-                                home_ingredients=list(home_ids)))
-
+            recipe = db.session.get(models.Recipe, recipe_id)
+            if recipe is None:
+                flash('Рецепт не найден.', 'warning')
+                return redirect(url_for('recipes'))
+            home_ids = {int(v) for v in request.form.getlist('home_ingredients') if v.isdigit()}
+            added = 0
+            updated = 0
+            for item in recipe.items:
+                if item.ingredient_id in home_ids:
+                    continue
+                exists = models.ShoppingListItem.query.filter_by(
+                    user_id=current_user.id,
+                    ingredient_id=item.ingredient_id,
+                    unit=item.unit,
+                ).first()
+                if exists is None:
+                    db.session.add(models.ShoppingListItem(
+                        user_id=current_user.id,
+                        ingredient_id=item.ingredient_id,
+                        amount=item.amount,
+                        unit=item.unit,
+                    ))
+                    added += 1
+                else:
+                    exists.amount = (exists.amount or 0) + item.amount
+                    updated += 1
+            db.session.commit()
+            flash(f'В список покупок добавлено: {added}, обновлено (суммировано): {updated}.', 'success')
+            return redirect(url_for('recipes', q=request.form.get('q', ''),
+                                    only_safe=request.form.get('only_safe', ''),
+                                    home_ingredients=list(home_ids)))
     @app.post('/shopping/clear')
     @login_required
     def clear_shopping_list():

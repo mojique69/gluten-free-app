@@ -1,0 +1,187 @@
+﻿{% extends 'base.html' %}
+{% block title %}Дневник питания и самочувствия{% endblock %}
+{% block content %}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Дневник питания и самочувствия</h1>
+    <p class="text-muted mb-0">Отмечайте, что вы ели, и отслеживайте реакцию организма за неделю.</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5 card-title mb-3">Новая запись</h2>
+                <form method="post" action="{{ url_for('diary.index') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Что вы ели?</label>
+                        <select name="target" class="form-select" required>
+                            <option value="">— Выберите продукт или рецепт —</option>
+                            <optgroup label="Готовые продукты из каталога">
+                                {% for p in products %}
+                                <option value="product:{{ p.id }}">{{ p.name }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="Приготовленные рецепты">
+                                {% for r in recipes %}
+                                <option value="recipe:{{ r.id }}">{{ r.title }}</option>
+                                {% endfor %}
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Самочувствие после приёма пищи</label>
+                        <style>
+                            .feeling-group .btn-check:checked + .btn-feel-good {
+                                background-color: #4ADE80 !important;
+                                color: #18181B !important;
+                                box-shadow: 0 3px 0 #18181B;
+                                transform: translateY(-1px);
+                            }
+
+                            .feeling-group .btn-check:checked + .btn-feel-normal {
+                                background-color: #FFB703 !important;
+                                color: #18181B !important;
+                                box-shadow: 0 3px 0 #18181B;
+                                transform: translateY(-1px);
+                            }
+
+                            .feeling-group .btn-check:checked + .btn-feel-bad {
+                                background-color: #EF4444 !important;
+                                color: #FFFFFF !important;
+                                box-shadow: 0 3px 0 #18181B;
+                                transform: translateY(-1px);
+                            }
+                        </style>
+                        <div class="d-flex gap-2 flex-wrap feeling-group">
+                            <input type="radio" class="btn-check" name="feeling" id="feel-good" value="good" checked>
+                            <label class="btn btn-outline-primary btn-sm btn-feel-good" for="feel-good">Хорошо</label>
+
+                            <input type="radio" class="btn-check" name="feeling" id="feel-normal" value="normal">
+                            <label class="btn btn-outline-primary btn-sm btn-feel-normal" for="feel-normal">Нормально</label>
+
+                            <input type="radio" class="btn-check" name="feeling" id="feel-bad" value="bad">
+                            <label class="btn btn-outline-primary btn-sm btn-feel-bad" for="feel-bad">Плохо</label>
+                        </div>
+                    </div>
+
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Дата</label>
+                        <input type="date" name="eaten_date" class="form-control" value="{{ today }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Комментарий (необязательно)</label>
+                        <input type="text" name="note" class="form-control" placeholder="Например: тяжесть через час...">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Сохранить запись</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2 class="h5 card-title mb-3">Статистика за последние 7 дней</h2>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="badge bg-success">Хорошо: {{ week_totals.good }}</span>
+                    <span class="badge bg-warning">Нормально: {{ week_totals.normal }}</span>
+                    <span class="badge bg-danger">Плохо: {{ week_totals.bad }}</span>
+                </div>
+                <canvas id="weeklyChart" height="140"
+                        data-labels='{{ chart_labels|tojson }}'
+                        data-good='{{ chart_good|tojson }}'
+                        data-normal='{{ chart_normal|tojson }}'
+                        data-bad='{{ chart_bad|tojson }}'></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h5 card-title mb-2">Чаще всего вызывали плохое самочувствие</h2>
+                {% if worst_items %}
+                <ul class="list-group list-group-flush">
+                    {% for name, count in worst_items %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <span>{{ name }}</span>
+                        <span class="badge bg-danger">Плохо: {{ count }} раз(а)</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted small mb-0">Пока не отмечено ни одной записи с плохим самочувствием.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h5 card-title mb-3">История питания ({{ entries|length }})</h2>
+        {% if entries %}
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Продукт или рецепт</th>
+                        <th>Самочувствие</th>
+                        <th>Комментарий</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in entries %}
+                    {% set label, color = feeling_labels[entry.feeling] %}
+                    <tr>
+                        <td class="text-nowrap">{{ entry.eaten_date.strftime('%d.%m.%Y') }}</td>
+                        <td>
+                            {% if entry.product %}
+                            <span class="text-muted small">Продукт:</span> {{ entry.product.name }}
+                            {% elif entry.recipe %}
+                            <span class="text-muted small">Рецепт:</span> {{ entry.recipe.title }}
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-{{ color }}">{{ label }}</span></td>
+                        <td class="text-muted small">{{ entry.note or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Записей пока нет. Добавьте первый приём пищи в форме выше.</p>
+        {% endif %}
+    </div>
+</div>
+
+<script src="https://jsdelivr.net"></script>
+<script>
+    const ctx = document.getElementById('weeklyChart');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: JSON.parse(ctx.dataset.labels),
+            datasets: [
+                { label: 'Хорошо', data: JSON.parse(ctx.dataset.good), backgroundColor: '#4ADE80', borderColor: '#18181B', borderWidth: 1.5 },
+                { label: 'Нормально', data: JSON.parse(ctx.dataset.normal), backgroundColor: '#FFB703', borderColor: '#18181B', borderWidth: 1.5 },
+                { label: 'Плохо', data: JSON.parse(ctx.dataset.bad), backgroundColor: '#EF4444', borderColor: '#18181B', borderWidth: 1.5 }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                x: { stacked: true },
+                y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+            }
+        }
+    });
+</script>
+
+{% endblock %}
