@@ -241,6 +241,9 @@ def create_app(config_object=Config, *, instance_path=None):
                                        if item.ingredient.gluten_status not in (CONTAINS, TRACES, SAFE)}))
             intolerance_reasons = sorted({item.ingredient.name for item in recipe.items
                                           if item.ingredient_id in intolerance_ids})
+            if not available:
+                continue
+           
             results.append({
                 'recipe': recipe,
                 'available': available,
