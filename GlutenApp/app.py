@@ -10,6 +10,8 @@ from config import Config, LOCAL_DATABASE_URI
 from extensions import db, login_manager
 from local_database import init_local_database
 from status import CONTAINS, SAFE, STATUS_STYLE, TRACES, UNVERIFIED, status_label, intolerance_matches
+from recipe_search import text_matches_query
+from shopping_units import convert_amount, normalize_unit
 
 
 def create_app(config_object=Config, *, instance_path=None):
@@ -31,9 +33,12 @@ def create_app(config_object=Config, *, instance_path=None):
     def load_user(user_id):
         return db.session.get(models.User, int(user_id))
 
-    from auth import bp as auth_bp
+    from auth import bp as auth_bp, check_csrf_token
     from photo import bp as photo_bp
     from diary import bp as diary_bp
+
+    # Проверяем CSRF для всех POST-маршрутов приложения, включая рецепты и покупки.
+    app.before_request(check_csrf_token)
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(photo_bp)
@@ -103,7 +108,36 @@ def create_app(config_object=Config, *, instance_path=None):
                 db.session.commit()
                 flash('Ваш продукт добавлен.', 'success')
                 return redirect(url_for('my_products'))
-        return render_template('product_form.html', ingredients=ingredients)
+        return render_template('product_form.html', ingredients=ingredients, product=None, selected_ids=set())
+
+    @app.route('/my-products/<int:product_id>/edit', methods=['GET', 'POST'])
+    @login_required
+    def edit_product(product_id):
+        product = product_or_404(product_id)
+        if not can_manage_product(product):
+            abort(403)
+        ingredients = models.Ingredient.query.order_by(models.Ingredient.name).all()
+        if request.method == 'POST':
+            require_csrf()
+            name = request.form.get('name', '').strip()
+            raw_ids = request.form.getlist('ingredient_ids')
+            selected_ids = {int(value) for value in raw_ids if value.isdigit()}
+            if not 2 <= len(name) <= 150:
+                flash('Название продукта должно содержать от 2 до 150 символов.', 'danger')
+            elif any(existing.id != product.id and existing.name.casefold() == name.casefold()
+                     for existing in models.Product.query.filter_by(user_id=current_user.id).all()):
+                flash('У вас уже есть продукт с таким названием.', 'warning')
+            else:
+                valid = models.Ingredient.query.filter(models.Ingredient.id.in_(selected_ids)).all()
+                if len(valid) != len(selected_ids):
+                    abort(400, 'Выбран неизвестный ингредиент.')
+                product.name = name
+                product.ingredients = valid
+                db.session.commit()
+                flash('Ваш продукт обновлён.', 'success')
+                return redirect(url_for('product_detail', product_id=product.id))
+        selected_ids = {item.id for item in product.ingredients}
+        return render_template('product_form.html', ingredients=ingredients, product=product, selected_ids=selected_ids)
 
     @app.post('/my-products/<int:product_id>/delete')
     @login_required
@@ -154,8 +188,16 @@ def create_app(config_object=Config, *, instance_path=None):
                 [ingredient.id for ingredient in product.ingredients],
                 [ingredient.id for ingredient in current_user.intolerances]))
         matching = [ingredient for ingredient in product.ingredients if ingredient.id in matching_ids]
+        contains_reasons = [i for i in product.ingredients if i.gluten_status == CONTAINS]
+        traces_reasons = [i for i in product.ingredients if i.gluten_status == TRACES]
+        unknown_reasons = [i for i in product.ingredients if i.gluten_status not in (CONTAINS, TRACES, SAFE)]
+        average_rating = db.session.query(db.func.avg(models.Review.rating)).filter_by(product_id=product.id).scalar()
+        felt_worse_count = models.Review.query.filter_by(product_id=product.id, felt_worse=True).count()
         return render_template('product_detail.html', product=product, reviews=reviews,
-                               own_review=own_review, matching=matching, style=STATUS_STYLE)
+                               own_review=own_review, matching=matching, style=STATUS_STYLE,
+                               contains_reasons=contains_reasons, traces_reasons=traces_reasons,
+                               unknown_reasons=unknown_reasons, average_rating=average_rating,
+                               felt_worse_count=felt_worse_count)
 
     @app.route('/recipes', methods=['GET', 'POST'])
     def recipes():
@@ -174,7 +216,7 @@ def create_app(config_object=Config, *, instance_path=None):
         results = []
 
         for recipe in all_recipes:
-            is_safe = all(
+            is_safe = bool(recipe.items) and all(
                 item.ingredient.gluten_status == SAFE and item.ingredient_id not in intolerance_ids
                 for item in recipe.items
             )
@@ -182,14 +224,23 @@ def create_app(config_object=Config, *, instance_path=None):
                 continue
 
             if search_query:
-                term = search_query.casefold()
-                in_title = term in recipe.title.casefold()
-                in_ingredients = any(term in item.ingredient.name.casefold() for item in recipe.items)
+                in_title = text_matches_query(recipe.title, search_query)
+                in_ingredients = any(text_matches_query(item.ingredient.name, search_query)
+                                     for item in recipe.items)
                 if not (in_title or in_ingredients):
                     continue
 
             available = [item for item in recipe.items if item.ingredient_id in selected_ids]
             missing = [item for item in recipe.items if item.ingredient_id not in selected_ids]
+            contains_reasons = sorted({item.ingredient.name for item in recipe.items
+                                       if item.ingredient.gluten_status == CONTAINS})
+            traces_reasons = sorted({item.ingredient.name for item in recipe.items
+                                     if item.ingredient.gluten_status == TRACES})
+            unknown_reasons = (['Состав не указан'] if not recipe.items else
+                               sorted({item.ingredient.name for item in recipe.items
+                                       if item.ingredient.gluten_status not in (CONTAINS, TRACES, SAFE)}))
+            intolerance_reasons = sorted({item.ingredient.name for item in recipe.items
+                                          if item.ingredient_id in intolerance_ids})
             results.append({
                 'recipe': recipe,
                 'available': available,
@@ -197,10 +248,15 @@ def create_app(config_object=Config, *, instance_path=None):
                 'available_count': len(available),
                 'total_count': len(recipe.items),
                 'is_safe': is_safe,
+                'contains_reasons': contains_reasons,
+                'traces_reasons': traces_reasons,
+                'unknown_reasons': unknown_reasons,
+                'intolerance_reasons': intolerance_reasons,
             })
 
-        if selected_ids:
-            results.sort(key=lambda r: (-r['available_count'], len(r['missing']), r['recipe'].title))
+        # Сначала блюда, для которых нужно купить меньше ингредиентов; при равенстве
+        # выше те, для которых дома уже есть больше продуктов.
+        results.sort(key=lambda r: (len(r['missing']), -r['available_count'], r['recipe'].title))
 
         shopping_items = []
         if current_user.is_authenticated:
@@ -217,47 +273,62 @@ def create_app(config_object=Config, *, instance_path=None):
             shopping_items=shopping_items,
             style=STATUS_STYLE,
         )
-    @app.post('/shopping/add/<int:recipe_id>') 
+    @app.post('/shopping/add/<int:recipe_id>')
     @login_required
     def add_recipe_missing_to_shopping(recipe_id):
-            recipe = db.session.get(models.Recipe, recipe_id)
-            if recipe is None:
-                flash('Рецепт не найден.', 'warning')
-                return redirect(url_for('recipes'))
-            home_ids = {int(v) for v in request.form.getlist('home_ingredients') if v.isdigit()}
-            added = 0
-            updated = 0
-            for item in recipe.items:
-                if item.ingredient_id in home_ids:
-                    continue
-                exists = models.ShoppingListItem.query.filter_by(
+        require_csrf()
+        recipe = db.session.get(models.Recipe, recipe_id)
+        if recipe is None:
+            flash('Рецепт не найден.', 'warning')
+            return redirect(url_for('recipes'))
+        home_ids = {int(v) for v in request.form.getlist('home_ingredients') if v.isdigit()}
+        added = 0
+        updated = 0
+        for item in recipe.items:
+            if item.ingredient_id in home_ids:
+                continue
+            existing_items = models.ShoppingListItem.query.filter_by(
+                user_id=current_user.id, ingredient_id=item.ingredient_id,
+            ).all()
+            merged = False
+            for exists in existing_items:
+                converted = convert_amount(item.amount, item.unit, exists.unit)
+                if converted is not None:
+                    exists.amount = (exists.amount or 0) + converted
+                    updated += 1
+                    merged = True
+                    break
+            if not merged:
+                db.session.add(models.ShoppingListItem(
                     user_id=current_user.id,
                     ingredient_id=item.ingredient_id,
-                    unit=item.unit,
-                ).first()
-                if exists is None:
-                    db.session.add(models.ShoppingListItem(
-                        user_id=current_user.id,
-                        ingredient_id=item.ingredient_id,
-                        amount=item.amount,
-                        unit=item.unit,
-                    ))
-                    added += 1
-                else:
-                    exists.amount = (exists.amount or 0) + item.amount
-                    updated += 1
-            db.session.commit()
-            flash(f'В список покупок добавлено: {added}, обновлено (суммировано): {updated}.', 'success')
-            return redirect(url_for('recipes', q=request.form.get('q', ''),
-                                    only_safe=request.form.get('only_safe', ''),
-                                    home_ingredients=list(home_ids)))
+                    amount=item.amount,
+                    unit=normalize_unit(item.unit),
+                ))
+                added += 1
+        db.session.commit()
+        flash(f'В список покупок добавлено: {added}, обновлено (суммировано): {updated}.', 'success')
+        return redirect(url_for('recipes', q=request.form.get('q', ''),
+                                only_safe=request.form.get('only_safe', ''),
+                                home_ingredients=list(home_ids)))
     @app.post('/shopping/clear')
     @login_required
     def clear_shopping_list():
+        require_csrf()
         models.ShoppingListItem.query.filter_by(user_id=current_user.id).delete()
         db.session.commit()
         flash('Список покупок очищен.', 'success')
         return redirect(url_for('recipes'))
+
+    @app.route('/help')
+    def help_page():
+        legend = [
+            (SAFE, 'В учебном составе нет известных источников глютена. Это не гарантия безопасности реального товара.'),
+            (TRACES, 'Возможен контакт с глютеном при производстве; проверьте предупреждения на упаковке.'),
+            (CONTAINS, 'В составе указан ингредиент, содержащий глютен.'),
+            (UNVERIFIED, 'Состава или данных недостаточно для оценки.'),
+        ]
+        return render_template('help.html', legend=legend, style=STATUS_STYLE)
 
     @app.route('/')
     def index():

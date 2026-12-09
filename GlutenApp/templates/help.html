@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Справка — GlutenFree App{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Справка</h1>
+<p class="text-muted">Краткая инструкция по работе с каталогом и проверкой состава.</p>
+<section class="card bg-white mb-4"><div class="card-body">
+  <h2 class="h5">Расшифровка статусов</h2>
+  {% for status, description in legend %}
+    <div class="border-top py-3">
+      <span class="badge text-bg-{{ style[status][0] }}">{{ status|status_label }}</span>
+      <p class="mb-0 mt-2">{{ description }}</p>
+    </div>
+  {% endfor %}
+  <p class="small text-muted mb-0">Статус относится к данным в приложении и не заменяет проверку этикетки конкретного товара.</p>
+</div></section>
+<section class="card bg-white mb-4"><div class="card-body">
+  <h2 class="h5">Как проверить состав по фотографии</h2>
+  <ol class="mb-0">
+    <li>Откройте раздел <a href="{{ url_for('photo.check') }}">«Проверка по фото»</a>.</li>
+    <li>Загрузите чёткое фото списка ингредиентов в формате JPG или PNG (до 5 МБ). Лучше обрезать снимок до состава.</li>
+    <li>Нажмите «Распознать» и дождитесь текста.</li>
+    <li>Сверьте распознанный текст с упаковкой и исправьте ошибки OCR.</li>
+    <li>Нажмите «Проверить состав». Результат покажет известные ингредиенты, предупреждения и совпадения с вашими личными непереносимостями (если вы вошли в аккаунт).</li>
+  </ol>
+</div></section>
+<section class="card bg-white"><div class="card-body">
+  <h2 class="h5">Личные настройки</h2>
+  <p>После входа можно указать непереносимости, добавлять и редактировать собственные продукты, оставлять отзывы и вести список покупок.</p>
+  <p class="mb-0">Информация носит справочный характер и не является медицинской рекомендацией.</p>
+</div></section>
+{% endblock %}

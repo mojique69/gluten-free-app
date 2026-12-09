@@ -34,7 +34,7 @@
           <td><a href="{{ url_for('product_detail', product_id=p.id) }}">{{ p.name }}</a>
             {% if p.user_id %}<span class="badge text-bg-info">мой продукт</span>{% endif %}
           </td>
-          <td><span class="badge text-bg-{{ style[st][0] }}">{{ st|status_label }}</span></td>
+          <td><span class="badge text-bg-{{ style[st][0] }}">{{ st|status_label }}</span><div class="small text-muted mt-1">Сверьте с упаковкой</div></td>
           <td class="text-muted small">
             {% if p.ingredients %}{{ p.ingredients | map(attribute='name') | join(', ') }}
             {% else %}состав не указан, проверьте его на упаковке{% endif %}

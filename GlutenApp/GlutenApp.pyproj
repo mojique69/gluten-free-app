@@ -28,6 +28,8 @@
     </Compile>
     <Compile Include="local_database.py" />
     <Compile Include="composition.py" />
+    <Compile Include="recipe_search.py" />
+    <Compile Include="shopping_units.py" />
     <Compile Include="ocr.py" />
     <Compile Include="photo.py" />
   </ItemGroup>
@@ -39,6 +41,13 @@
     <Content Include="templates\base.html" />
     <Content Include="templates\catalog.html" />
     <Content Include="templates\home.html" />
+    <Content Include="templates\help.html" />
+    <Content Include="templates\intolerances.html" />
+    <Content Include="templates\my_products.html" />
+    <Content Include="templates\product_detail.html" />
+    <Content Include="templates\product_form.html" />
+    <Content Include="templates\recipes.html" />
+    <Content Include="templates\diary.html" />
     <Content Include="templates\login.html" />
     <Content Include="templates\photo.html" />
     <Content Include="templates\register.html" />

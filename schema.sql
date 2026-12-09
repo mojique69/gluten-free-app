@@ -67,12 +67,16 @@ CREATE TABLE recipe_ingredients (
 );
 CREATE INDEX ix_recipe_ingredients_ingredient ON recipe_ingredients (ingredient_id);
 
--- Персональный список покупок: один ингредиент — одна позиция на пользователя
+-- Персональный список покупок: одна позиция на ингредиент и единицу измерения.
+-- Совместимые единицы (г/кг, мл/л) приложение приводит к единице существующей строки.
+-- Несовместимые единицы хранятся отдельно (например, 100 г и 2 шт.).
 CREATE TABLE shopping_list_items (
     id            SERIAL PRIMARY KEY,
     user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
-    UNIQUE (user_id, ingredient_id)
+    amount        NUMERIC(12, 6) NOT NULL DEFAULT 0,
+    unit          VARCHAR(20) NOT NULL DEFAULT '',
+    CONSTRAINT uq_shopping_user_ing_unit UNIQUE (user_id, ingredient_id, unit)
 );
 CREATE INDEX ix_shopping_list_user ON shopping_list_items (user_id);
 

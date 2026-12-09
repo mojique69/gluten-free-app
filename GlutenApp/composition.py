@@ -2,25 +2,16 @@
 import re
 from dataclasses import dataclass
 
-from status import CONTAINS, SAFE, TRACES, UNVERIFIED, compute_status
+from status import CONTAINS, TRACES, UNVERIFIED, compute_status
 
 
-_DELIMITER = re.compile(
-    r'(?P<trace>\b(?:мож(?:ет|ут)\s+содержать(?:\s+следы)?|(?:возможны\s+)?следы|'
-    r'may\s+contain(?:\s+traces?\s+of)?)\b\s*[:：]?)'
-    r'|(?P<end>\b(?:состав|ingredients)\s*[:：]|[;!?]|(?<!\d)\.|\.(?!\d)|\Z)'
-    r'|(?P<open>\(|\[)|(?P<close>\)|\])'
-    r'|(?<!\d),|,(?!\d)|\n|\b(?:и/или|and/or|и|или|and|or)\b',
-    re.IGNORECASE,
+_HEADER = re.compile(r'^\s*(?:состав|ingredients)\s*[:：]\s*', re.IGNORECASE)
+_SEPARATOR = re.compile(r'[,;\n()]')
+_TRACE_PREFIX = re.compile(
+    r'^(?:может содержать\s+(?:следы\s+)?|следы\s+|may contain\s+(?:traces of\s+)?)'
 )
-_GLUTEN_FREE_CLAIM = re.compile(
-    r'\b(?:без\s+(?:глютена|клейковины)|(?:продукт\s+)?не\s+содержит\s+'
-    r'(?:следов\s+)?(?:глютен(?:а)?|клейковин[уы])|глютен(?:а)?\s+(?:не\s+содержит|отсутствует)|'
-    r'gluten[-\s]free|(?:no|does\s+not\s+contain)\s+gluten)\b'
-)
-_QUANTITY = re.compile(r'\d+(?:[.,]\d+)?\s*(?:%|мг|кг|г|мл|л)?', re.IGNORECASE)
-_PERCENT_SUFFIX = re.compile(r'\s*\d+(?:[.,]\d+)?\s*%$')
-_FLOUR_GRADE = re.compile(r'\s+(?:в/с|высшего сорта)$')
+# Мусорные фрагменты: только цифры, проценты или 1 символ (например, "5%", "100 г", "\")
+_NOISE_FRAGMENT = re.compile(r'^[\d\s.,%гмлкг/\\-]+$')
 
 _ALIASES = {
     'мука пшеничная': 'пшеничная мука',
@@ -30,15 +21,8 @@ _ALIASES = {
     'мука овсяная': 'овсяная мука',
     'солод ячменный': 'ячменный солод',
     'пшеницы': 'пшеница',
-    'пшеницу': 'пшеница',
     'ячменя': 'ячмень',
     'ржи': 'рожь',
-    'молока': 'молоко',
-    'молоком': 'молоко',
-    'соль йодированная': 'соль',
-    'соль иодированная': 'соль',
-    'йодированная соль': 'соль',
-    'иодированная соль': 'соль',
     'wheat': 'пшеница',
     'wheat flour': 'пшеничная мука',
     'barley': 'ячмень',
@@ -51,7 +35,6 @@ _ALIASES = {
     'sugar': 'сахар',
     'salt': 'соль',
     'water': 'вода',
-    'milk': 'молоко',
 }
 _GLUTEN_TERMS = {
     'пшеница', 'рожь', 'ячмень', 'солод', 'манка', 'манная крупа',
@@ -71,41 +54,26 @@ def _normalize(text):
     return ' '.join(text.casefold().replace('ё', 'е').split())
 
 
-def _name_pattern(names):
-    if not names:
-        return None
-    names = names | {alias for alias, canonical in _ALIASES.items() if canonical in names}
-    alternatives = '|'.join(re.escape(name) for name in sorted(names))
-    return re.compile(rf'\b(?:{alternatives})\b')
+def _find_ingredient(name: str, known: dict):
+    """Ищет ингредиент: сначала точно, затем через синонимы, затем как подстроку внутри фразы."""
+    canonical = _ALIASES.get(name, name)
+    if canonical in known:
+        return known[canonical]
 
+    # Проверяем, не встречается ли один из синонимов внутри длинной фразы (например, "мука пшеничная в/с")
+    for alias, target in _ALIASES.items():
+        if re.search(rf'\b{re.escape(alias)}\b', name) and target in known:
+            return known[target]
 
-def _fragments(text):
-    """Сохраняет область предупреждения о следах до конца предложения или скобок."""
-    start = 0
-    depth = 0
-    trace_depth = None
-    pending_warning = ''
-    for delimiter in _DELIMITER.finditer(text):
-        fragment = text[start:delimiter.start()].strip(' \t\r:：-–—\\/«»"')
-        if fragment and not _QUANTITY.fullmatch(fragment):
-            yield fragment, trace_depth is not None
-            pending_warning = ''
-        start = delimiter.end()
+    # Ищем самый длинный известный ингредиент из БД, входящий в эту фразу (например, "соль" в "соль иодированная")
+    matches = [
+        ing for key, ing in known.items()
+        if len(key) >= 3 and re.search(rf'\b{re.escape(key)}\b', name)
+    ]
+    if matches:
+        return max(matches, key=lambda ing: len(ing.name))
 
-        kind = delimiter.lastgroup
-        if kind == 'open':
-            depth += 1
-        elif kind == 'close':
-            depth = max(0, depth - 1)
-
-        if kind == 'end' or (trace_depth is not None and depth < trace_depth):
-            if pending_warning:
-                yield pending_warning, True
-            trace_depth = None
-            pending_warning = ''
-        elif kind == 'trace':
-            trace_depth = depth
-            pending_warning = delimiter.group().strip()
+    return None
 
 
 @dataclass(frozen=True)
@@ -118,35 +86,27 @@ class CheckedIngredient:
 def check_composition(text, ingredients, intolerances=()):
     known = {_normalize(ingredient.name): ingredient for ingredient in ingredients}
     intolerance_ids = {ingredient.id for ingredient in intolerances}
-    gluten_names = _name_pattern({
-        name for name, ingredient in known.items() if ingredient.gluten_status == CONTAINS
-    })
-    intolerance_names = _name_pattern({
-        name for name, ingredient in known.items() if ingredient.id in intolerance_ids
-    })
     checked = []
-    statuses = []
 
-    for fragment, is_trace in _fragments(text):
-        name = _GLUTEN_FREE_CLAIM.sub('', _normalize(fragment)).strip()
-        if not name:
+    for part in _SEPARATOR.split(_HEADER.sub('', text, count=1)):
+        fragment = part.strip(' \t\r.:-\\/')
+        if not fragment or len(fragment) < 2 or _NOISE_FRAGMENT.match(fragment):
             continue
-        name = _PERCENT_SUFFIX.sub('', name)
-        if 'мука' in name.split():
-            name = _FLOUR_GRADE.sub('', name)
 
-        canonical = _ALIASES.get(name, name)
-        ingredient = known.get(canonical)
+        normalized = _normalize(fragment)
+        trace = _TRACE_PREFIX.match(normalized)
+        name = normalized[trace.end():].strip() if trace else normalized
+
+        ingredient = _find_ingredient(name, known)
         status = ingredient.gluten_status if ingredient else UNVERIFIED
-        if (canonical in _GLUTEN_TERMS or _GLUTEN_STEMS.search(name)
-                or (gluten_names and gluten_names.search(name))):
+
+        if name in _GLUTEN_TERMS or _GLUTEN_STEMS.search(name):
             status = CONTAINS
-        if is_trace and status == CONTAINS:
-            status = TRACES
 
-        intolerance = bool(intolerance_names and intolerance_names.search(name))
+        if trace:
+            status = TRACES if status in (CONTAINS, TRACES) else UNVERIFIED
+
+        intolerance = ingredient is not None and ingredient.id in intolerance_ids
         checked.append(CheckedIngredient(fragment, status, intolerance))
-        if not is_trace or status != SAFE:
-            statuses.append(status)
 
-    return checked, compute_status(statuses)
+    return checked, compute_status(item.status for item in checked)

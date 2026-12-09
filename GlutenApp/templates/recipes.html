@@ -63,10 +63,17 @@
                     <div>
                         <h3 class="h5 card-title mb-1">{{ result.recipe.title }}</h3>
                         {% if result.is_safe %}
-                        <span class="badge bg-success">Безопасно (без глютена)</span>
+                        <span class="badge bg-success">По учебному составу ограничений не найдено</span>
                         {% else %}
-                        <span class="badge bg-danger">Есть глютен или непереносимость</span>
+                        <span class="badge bg-warning text-dark">Есть причины для проверки</span>
                         {% endif %}
+                        <div class="small mt-2" aria-label="Причины статуса рецепта">
+                            {% if result.contains_reasons %}<div><strong class="text-danger">Содержит глютен:</strong> {{ result.contains_reasons|join(', ') }}</div>{% endif %}
+                            {% if result.traces_reasons %}<div><strong class="text-warning-emphasis">Возможны следы:</strong> {{ result.traces_reasons|join(', ') }}</div>{% endif %}
+                            {% if result.unknown_reasons %}<div><strong class="text-secondary">Не проверено:</strong> {{ result.unknown_reasons|join(', ') }}</div>{% endif %}
+                            {% if result.intolerance_reasons %}<div><strong class="text-danger">Ваши непереносимости:</strong> {{ result.intolerance_reasons|join(', ') }}</div>{% endif %}
+                            {% if result.is_safe %}<div class="text-success">В составе нет известных источников глютена и совпадений с вашим списком.</div>{% endif %}
+                        </div>
                     </div>
                     <div class="text-end">
                         <span class="badge bg-success">Есть: {{ result.available_count }} из {{ result.total_count }}</span>
@@ -154,7 +161,7 @@
                 {% else %}
                 <p class="text-muted small mb-2">Список пока пуст. Нажмите «Добавить недостающее в покупки» у любого рецепта.</p>
                 {% endif %}
-                <p class="text-muted small mt-3 mb-0">Одинаковые ингредиенты из разных рецептов объединяются в одну позицию.</p>
+                <p class="text-muted small mt-3 mb-0">Одинаковые ингредиенты суммируются. Масса (мг/г/кг) и объём (мл/л) автоматически переводятся в единицу уже добавленной позиции. Несовместимые единицы, например г и шт. или г и ст. л., остаются отдельными строками.</p>
                 {% else %}
                 <p class="text-muted small mb-3">Войдите в аккаунт, чтобы формировать и сохранять список покупок.</p>
                 <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm w-100">Войти</a>

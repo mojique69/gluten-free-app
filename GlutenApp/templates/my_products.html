@@ -9,9 +9,12 @@
 {% for product in products %}
   <div class="col-md-6 col-xl-4"><article class="card h-100 bg-white"><div class="card-body">
     <h2 class="h5"><a href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.name }}</a></h2>
-    <span class="badge text-bg-{{ style[product.status][0] }}">{{ product.status|status_label }}</span>
+    <a class="btn btn-sm btn-outline-primary mt-2"
+       href="{{ url_for('product_detail', product_id=product.id) }}">
+        Редактировать</a>
+    <span class="badge text-bg-{{ style[product.status][0] }}">{{ product.status|status_label }}</span><div class="small text-muted mt-1">Сверьте с упаковкой</div>
     <p class="small text-muted mt-2 mb-0">{% if product.ingredients %}{{ product.ingredients|map(attribute='name')|join(', ') }}{% else %}Состав не указан — продукт не проверен{% endif %}</p>
-  </div></article></div>
+</div></article></div>
 {% else %}
   <div class="col-12"><div class="alert alert-light border">Вы ещё не добавили свои продукты.</div></div>
 {% endfor %}
