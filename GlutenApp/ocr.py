@@ -14,7 +14,7 @@ MAX_OCR_SIDE = 2600
 MIN_OCR_SIDE = 1600
 OCR_TIMEOUT_MS = 10_000
 TESSDATA_DIR = Path(
-    getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1] / 'build' / 'ocr')
+    getattr(sys, '_MEIPASS', Path(__file__).resolve().parent)
 ) / 'tessdata'
 
 # Исправление частых опечаток Tesseract на глянцевых упаковках

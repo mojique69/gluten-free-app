@@ -1,6 +1,8 @@
 import re
 from io import BytesIO
 
+from PIL import Image, ImageDraw, ImageFont
+
 from app import create_app
 from config import Config, LOCAL_DATABASE_URI
 
@@ -83,6 +85,26 @@ def test_photo_check_uses_edited_text(tmp_path, monkeypatch):
     assert 'Содержит глютен' in response.get_data(as_text=True)
     assert 'Нет в справочнике' in response.get_data(as_text=True)
     assert client.post('/photo-check', data={'action': 'check', 'composition': 'рис'}).status_code == 400
+
+
+def test_photo_check_recognizes_image_with_bundled_models(tmp_path):
+    app = create_app(LocalConfig, instance_path=str(tmp_path))
+    client = app.test_client()
+    image = Image.new('RGB', (900, 200), 'white')
+    font = ImageFont.load_default(size=56)
+    ImageDraw.Draw(image).text((30, 45), 'Ingredients: rice flour, salt', font=font, fill='black')
+    photo = BytesIO()
+    image.save(photo, format='PNG')
+    photo.seek(0)
+
+    response = client.post('/photo-check', data={
+        'action': 'recognize',
+        'csrf_token': _csrf_for(client, '/photo-check'),
+        'photo': (photo, 'label.png'),
+    })
+
+    assert response.status_code == 200
+    assert 'Ingredients: rice flour, salt</textarea>' in response.get_data(as_text=True)
 
 
 def test_photo_check_rejects_non_image_files(tmp_path):

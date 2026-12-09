@@ -89,10 +89,9 @@ gluten-free-app/
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe prepare_ocr.py
 ```
 
-Каждый участник создаёт своё окружение на своём компьютере. Модели для OCR скачиваются один раз. Сборка ZIP также загружает модели, если их ещё нет.
+Модели русского и английского языков входят в исходники и доступны сразу после установки зависимостей. Если файлы в `GlutenApp/tessdata` удалены или повреждены, восстановите их командой `.\.venv\Scripts\python.exe prepare_ocr.py` из корня проекта.
 
 ### База данных по умолчанию
 

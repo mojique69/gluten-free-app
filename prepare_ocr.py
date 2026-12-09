@@ -1,10 +1,10 @@
-"""Загружает проверенные языковые модели Tesseract для разработки и сборки."""
+"""Проверяет языковые модели Tesseract и при необходимости загружает их заново."""
 from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlopen
 
 
-TESSDATA = Path(__file__).resolve().parent / 'build' / 'ocr' / 'tessdata'
+TESSDATA = Path(__file__).resolve().parent / 'GlutenApp' / 'tessdata'
 _BASE_URL = 'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/'
 _MODEL_REVISION = '923915d4ced2a7235221788285785a29c4a42d4a'
 _FILES = {
