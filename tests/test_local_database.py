@@ -90,9 +90,10 @@ def test_photo_check_uses_edited_text(tmp_path, monkeypatch):
 def test_photo_check_recognizes_image_with_bundled_models(tmp_path):
     app = create_app(LocalConfig, instance_path=str(tmp_path))
     client = app.test_client()
-    image = Image.new('RGB', (900, 200), 'white')
-    font = ImageFont.load_default(size=56)
-    ImageDraw.Draw(image).text((30, 45), 'Ingredients: rice flour, salt', font=font, fill='black')
+    image = Image.new('RGB', (1200, 380), 'white')
+    font = ImageFont.load_default(size=48)
+    label = 'Ingredients: rice flour, salt.\nMay contain traces of wheat,\nbarley.'
+    ImageDraw.Draw(image).multiline_text((30, 45), label, font=font, fill='black', spacing=18)
     photo = BytesIO()
     image.save(photo, format='PNG')
     photo.seek(0)
@@ -104,7 +105,18 @@ def test_photo_check_recognizes_image_with_bundled_models(tmp_path):
     })
 
     assert response.status_code == 200
-    assert 'Ingredients: rice flour, salt</textarea>' in response.get_data(as_text=True)
+    recognized = re.search(r'<textarea[^>]*>(.*?)</textarea>', response.text, re.DOTALL)
+    assert recognized and recognized.group(1) == label
+
+    result = client.post('/photo-check', data={
+        'action': 'check',
+        'csrf_token': _csrf_for(client, '/photo-check'),
+        'composition': recognized.group(1),
+    })
+
+    assert result.status_code == 200
+    assert '<strong class="badge text-bg-warning">Возможны следы</strong>' in result.text
+    assert '<mark class="text-bg-warning rounded px-1">barley</mark>' in result.text
 
 
 def test_photo_check_rejects_non_image_files(tmp_path):

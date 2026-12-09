@@ -86,7 +86,7 @@ def _clean_ocr_text(raw_text: str) -> str:
     if end_match:
         cleaned = cleaned[:end_match.start()]
 
-    lines = [line.strip(' ,.;:') for line in cleaned.splitlines() if line.strip()]
+    lines = [line.strip() for line in cleaned.splitlines() if line.strip()]
     return '\n'.join(lines)
 
 
