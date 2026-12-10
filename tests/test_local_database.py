@@ -107,6 +107,29 @@ def test_photo_check_recognizes_image_with_bundled_models(tmp_path):
     assert 'Ingredients: rice flour, salt</textarea>' in response.get_data(as_text=True)
 
 
+def test_photo_check_reads_sideways_label_with_light_text(tmp_path):
+    app = create_app(LocalConfig, instance_path=str(tmp_path))
+    client = app.test_client()
+    image = Image.new('L', (630, 180), 38)
+    font = ImageFont.load_default(size=27)
+    ImageDraw.Draw(image).multiline_text(
+        (24, 30), 'Ingredients: rice flour, salt.\nMay contain traces of wheat.',
+        font=font, fill=228, spacing=8,
+    )
+    photo = BytesIO()
+    image.transpose(Image.Transpose.ROTATE_90).save(photo, format='PNG')
+    photo.seek(0)
+
+    response = client.post('/photo-check', data={
+        'action': 'recognize',
+        'csrf_token': _csrf_for(client, '/photo-check'),
+        'photo': (photo, 'label.png'),
+    })
+
+    assert response.status_code == 200
+    assert 'Ingredients: rice flour, salt.\nMay contain traces of wheat.</textarea>' in response.get_data(as_text=True)
+
+
 def test_photo_check_rejects_non_image_files(tmp_path):
     app = create_app(LocalConfig, instance_path=str(tmp_path))
     client = app.test_client()
