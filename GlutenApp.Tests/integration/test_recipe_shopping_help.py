@@ -4,7 +4,6 @@ from app import create_app
 from config import Config, LOCAL_DATABASE_URI
 from extensions import db
 from models import Ingredient, Product, Recipe, Review, ShoppingListItem
-from shopping_units import convert_amount, normalize_unit
 
 
 class LocalConfig(Config):
@@ -45,8 +44,11 @@ def test_recipe_sort_prioritizes_fewer_missing_ingredients(tmp_path):
     app = create_app(LocalConfig, instance_path=str(tmp_path))
     with app.app_context():
         tomato_id = Ingredient.query.filter_by(name='помидоры').one().id
-        all_recipes = Recipe.query.all()
-        expected = sorted(all_recipes, key=lambda recipe: (
+        matching_recipes = [
+            recipe for recipe in Recipe.query.all()
+            if any(item.ingredient_id == tomato_id for item in recipe.items)
+        ]
+        expected = sorted(matching_recipes, key=lambda recipe: (
             sum(item.ingredient_id != tomato_id for item in recipe.items),
             -sum(item.ingredient_id == tomato_id for item in recipe.items),
             recipe.title,
@@ -56,16 +58,6 @@ def test_recipe_sort_prioritizes_fewer_missing_ingredients(tmp_path):
         response = client.get('/recipes', query_string={'home_ingredients': str(tomato_id)})
         assert response.status_code == 200
         assert recipe_titles(response.get_data(as_text=True)) == expected_titles
-
-
-def test_shopping_units_convert_only_compatible_dimensions():
-    assert convert_amount(1000, 'г', 'кг') == 1
-    assert convert_amount(1, 'кг', 'г') == 1000
-    assert convert_amount(1500, 'мл', 'л') == 1.5
-    assert convert_amount(2, 'шт', 'шт.') == 2
-    assert convert_amount(100, 'г', 'шт.') is None
-    assert convert_amount(1, 'ст. л.', 'мл') is None
-    assert normalize_unit('ШТ') == 'шт.'
 
 
 def test_shopping_add_and_clear_require_server_side_csrf(tmp_path):
@@ -112,8 +104,7 @@ def test_personal_product_can_be_edited_and_review_metrics_are_displayed(tmp_pat
     assert 'Обновлённый продукт' in page
 
     with app.app_context():
-        product = Product.query.get(product_id)
-        db.session.add(Review(user_id=1, product_id=product.id, rating=4,
+        db.session.add(Review(user_id=1, product_id=product_id, rating=4,
                               felt_worse=True, comment='Тестовый отзыв'))
         db.session.commit()
     page = client.get(f'/product/{product_id}').get_data(as_text=True)

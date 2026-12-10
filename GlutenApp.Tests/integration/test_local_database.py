@@ -2,9 +2,11 @@ import re
 from io import BytesIO
 
 from PIL import Image, ImageDraw, ImageFont
+from werkzeug.security import check_password_hash
 
 from app import create_app
 from config import Config, LOCAL_DATABASE_URI
+from models import User
 
 
 class LocalConfig(Config):
@@ -30,12 +32,18 @@ def test_local_catalog_and_account_survive_restart(tmp_path):
         response = client.post('/register', data=dict(credentials, csrf_token=_csrf_for(client, '/register')))
         assert response.status_code == 302
         assert response.location == '/catalog'
+        with app.app_context():
+            password_hash = User.query.filter_by(login=credentials['login']).one().password_hash
+            assert password_hash != credentials['password']
+            assert check_password_hash(password_hash, credentials['password'])
 
     restarted = create_app(LocalConfig, instance_path=str(tmp_path))
     with restarted.test_client() as client:
         response = client.get('/catalog')
         assert response.status_code == 200
         assert response.get_data(as_text=True).count('Хлеб пшеничный') == 1
+        invalid = dict(credentials, password='wrong-password', csrf_token=_csrf_for(client, '/login'))
+        assert 'Неверный логин или пароль.' in client.post('/login', data=invalid).get_data(as_text=True)
         response = client.post('/login', data=dict(credentials, csrf_token=_csrf_for(client, '/login')))
         assert response.status_code == 302
         assert response.location == '/catalog'
@@ -105,6 +113,29 @@ def test_photo_check_recognizes_image_with_bundled_models(tmp_path):
 
     assert response.status_code == 200
     assert 'Ingredients: rice flour, salt</textarea>' in response.get_data(as_text=True)
+
+
+def test_photo_check_reads_sideways_label_with_light_text(tmp_path):
+    app = create_app(LocalConfig, instance_path=str(tmp_path))
+    client = app.test_client()
+    image = Image.new('L', (630, 180), 38)
+    font = ImageFont.load_default(size=27)
+    ImageDraw.Draw(image).multiline_text(
+        (24, 30), 'Ingredients: rice flour, salt.\nMay contain traces of wheat.',
+        font=font, fill=228, spacing=8,
+    )
+    photo = BytesIO()
+    image.transpose(Image.Transpose.ROTATE_90).save(photo, format='PNG')
+    photo.seek(0)
+
+    response = client.post('/photo-check', data={
+        'action': 'recognize',
+        'csrf_token': _csrf_for(client, '/photo-check'),
+        'photo': (photo, 'label.png'),
+    })
+
+    assert response.status_code == 200
+    assert 'Ingredients: rice flour, salt.\nMay contain traces of wheat.</textarea>' in response.get_data(as_text=True)
 
 
 def test_photo_check_rejects_non_image_files(tmp_path):

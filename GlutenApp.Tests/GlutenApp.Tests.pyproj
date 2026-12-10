@@ -1,0 +1,28 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>8f0c5010-c690-4be3-91d4-2ce0461d6ae2</ProjectGuid>
+    <ProjectHome>.</ProjectHome>
+    <WorkingDirectory>.</WorkingDirectory>
+    <SearchPath>..\GlutenApp</SearchPath>
+    <Name>GlutenApp.Tests</Name>
+    <RootNamespace>GlutenApp.Tests</RootNamespace>
+    <TestFramework>pytest</TestFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="unit\test_composition.py" />
+    <Compile Include="unit\test_ocr_text.py" />
+    <Compile Include="unit\test_recipe_logic.py" />
+    <Compile Include="unit\test_status.py" />
+    <Compile Include="integration\test_local_database.py" />
+    <Compile Include="integration\test_ocr.py" />
+    <Compile Include="integration\test_personal_features.py" />
+    <Compile Include="integration\test_recipe_shopping_help.py" />
+    <Content Include="integration\fixtures\tilted-russian-label.jpg" />
+    <Content Include="pytest.ini" />
+    <Content Include="requirements.txt" />
+  </ItemGroup>
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
+  <Target Name="CoreCompile" />
+</Project>

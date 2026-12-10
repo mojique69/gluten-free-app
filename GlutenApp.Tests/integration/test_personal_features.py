@@ -3,7 +3,7 @@ import re
 from app import create_app
 from config import Config, LOCAL_DATABASE_URI
 from extensions import db
-from models import Ingredient, Product, Review, User
+from models import FoodDiaryEntry, Ingredient, Product, Review, User
 from status import UNVERIFIED
 
 
@@ -107,3 +107,33 @@ def test_user_cannot_delete_another_users_product(tmp_path):
     token = csrf(bob, '/my-products')
     response = bob.post(f'/my-products/{product_id}/delete', data={'csrf_token': token})
     assert response.status_code == 403
+
+
+def test_diary_saves_private_entry_and_updates_weekly_statistics(tmp_path):
+    app = create_app(LocalConfig, instance_path=str(tmp_path))
+    alice = app.test_client()
+    assert alice.get('/diary').status_code == 302
+    register(alice, 'alice')
+    with app.app_context():
+        product_id = Product.query.filter_by(name='Рисовая лапша').one().id
+
+    response = alice.post('/diary', data={
+        'csrf_token': csrf(alice, '/diary'),
+        'target': f'product:{product_id}', 'feeling': 'bad', 'note': 'Личная запись Алисы',
+    })
+    assert response.status_code == 302
+    with app.app_context():
+        entry = FoodDiaryEntry.query.one()
+        assert entry.user_id == User.query.filter_by(login='alice').one().id
+        assert entry.product_id == product_id
+        assert entry.feeling == 'bad'
+    page = alice.get('/diary').get_data(as_text=True)
+    assert 'История питания (1)' in page
+    assert 'Плохо: 1' in page
+    assert 'Личная запись Алисы' in page
+
+    bob = app.test_client()
+    register(bob, 'bob')
+    other_page = bob.get('/diary').get_data(as_text=True)
+    assert 'История питания (0)' in other_page
+    assert 'Личная запись Алисы' not in other_page

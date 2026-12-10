@@ -5,6 +5,8 @@ VisualStudioVersion = 17.14.37827.9 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "GlutenApp", "GlutenApp\GlutenApp.pyproj", "{5A4DBD31-A7B6-4777-8AE5-729E4F80A129}"
 EndProject
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "GlutenApp.Tests", "GlutenApp.Tests\GlutenApp.Tests.pyproj", "{8F0C5010-C690-4BE3-91D4-2CE0461D6AE2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,8 @@ Global
 		{5A4DBD31-A7B6-4777-8AE5-729E4F80A129}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5A4DBD31-A7B6-4777-8AE5-729E4F80A129}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5A4DBD31-A7B6-4777-8AE5-729E4F80A129}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8F0C5010-C690-4BE3-91D4-2CE0461D6AE2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8F0C5010-C690-4BE3-91D4-2CE0461D6AE2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -6,4 +6,3 @@ psycopg2-binary>=2.9
 python-dotenv>=1.0
 Pillow>=12,<14
 tesserocr>=2.13,<3
-pytest>=8.0
