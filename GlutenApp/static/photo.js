@@ -78,35 +78,41 @@ fileInput.addEventListener('change', () => {
   }
 });
 
-document.addEventListener('paste', event => {
-  const clipboard = event.clipboardData;
-  const photo = Array.from(clipboard?.files ?? []).find(file => file.type.startsWith('image/'))
-    ?? Array.from(clipboard?.items ?? []).find(item => item.type.startsWith('image/'))?.getAsFile();
-  if (photo) {
-    event.preventDefault();
-    selectPhoto(photo);
-  }
-});
-
 pasteButton.addEventListener('click', async () => {
+  const clipboard = navigator.clipboard;
+  if (!clipboard?.read) {
+    setStatus('Чтение буфера здесь недоступно. Выберите файл JPG или PNG.');
+    return;
+  }
+
   const previousPhoto = fileInput.files[0];
   pasteButton.disabled = true;
+  setStatus('Читаем буфер обмена…');
   try {
-    const clipboard = await navigator.clipboard.read();
-    for (const item of clipboard) {
-      const type = item.types.find(value => imageTypes.includes(value));
-      if (type) {
-        const blob = await item.getType(type);
-        if (fileInput.files[0] === previousPhoto) {
-          const extension = type === 'image/png' ? 'png' : 'jpg';
-          selectPhoto(new File([blob], `clipboard.${extension}`, { type }));
-        }
+    for (const item of await clipboard.read()) {
+      const type = imageTypes.find(value => item.types.includes(value));
+      if (!type) {
+        continue;
+      }
+      const blob = await item.getType(type);
+      if (fileInput.files[0] !== previousPhoto) {
+        return;
+      }
+      if (blob.size) {
+        const extension = type === 'image/png' ? 'png' : 'jpg';
+        selectPhoto(new File([blob], `clipboard.${extension}`, { type }));
         return;
       }
     }
-    setStatus('Скопируйте изображение JPG или PNG, затем вставьте его.');
-  } catch {
-    setStatus('Не удалось прочитать буфер. Попробуйте вставить фото через Ctrl+V.');
+    if (fileInput.files[0] === previousPhoto) {
+      setStatus('В буфере нет изображения JPG или PNG. Скопируйте само изображение или выберите файл.');
+    }
+  } catch (error) {
+    if (fileInput.files[0] === previousPhoto) {
+      setStatus(error.name === 'NotAllowedError'
+        ? 'Разрешите браузеру доступ к буферу обмена или выберите файл.'
+        : 'Не удалось прочитать буфер обмена. Скопируйте изображение заново или выберите файл.');
+    }
   } finally {
     pasteButton.disabled = false;
   }
